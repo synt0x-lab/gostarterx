@@ -1,0 +1,308 @@
+{
+  "about": "What each user can do, as gohardenx measured it. Read the difference before you commit it: each changed line is a change of permissions.",
+  "schema": 1,
+  "skipped_checks": [],
+  "left_out": [],
+  "switched_off_in_guard": [
+    {"what": "host on GET /healthz", "reason": "a health check asks by IP address"},
+    {"what": "link on GET /password/{id}", "reason": "the query findLink checks the code"},
+    {"what": "link on GET /shared/{id}", "reason": "the query findShared checks the code"},
+    {"what": "link on POST /password/{id}", "reason": "the query findLink checks the code"}
+  ],
+  "routes": [
+    {"route": "GET /account", "rule": ["role admin", "role user"], "access": [
+      {"actor": "anna", "role": "user", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "result": "refused"},
+      {"actor": "anonymous", "result": "refused"},
+      {"actor": "ben", "role": "user", "result": "allowed"},
+      {"actor": "root", "role": "admin", "result": "allowed"}
+    ]},
+    {"route": "POST /account", "rule": ["role admin", "role user"], "access": [
+      {"actor": "anna", "role": "user", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "result": "refused"},
+      {"actor": "anonymous", "result": "refused"},
+      {"actor": "ben", "role": "user", "result": "allowed"},
+      {"actor": "root", "role": "admin", "result": "allowed"}
+    ]},
+    {"route": "POST /account/password", "rule": ["role admin", "role user"], "access": [
+      {"actor": "anna", "role": "user", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "result": "refused"},
+      {"actor": "anonymous", "result": "refused"},
+      {"actor": "ben", "role": "user", "result": "allowed"},
+      {"actor": "root", "role": "admin", "result": "allowed"}
+    ]},
+    {"route": "GET /account/tokens", "rule": ["role admin", "role user"], "access": [
+      {"actor": "anna", "role": "user", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "result": "refused"},
+      {"actor": "anonymous", "result": "refused"},
+      {"actor": "ben", "role": "user", "result": "allowed"},
+      {"actor": "root", "role": "admin", "result": "allowed"}
+    ]},
+    {"route": "POST /account/tokens", "rule": ["role admin", "role user"], "access": [
+      {"actor": "anna", "role": "user", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "result": "refused"},
+      {"actor": "anonymous", "result": "refused"},
+      {"actor": "ben", "role": "user", "result": "allowed"},
+      {"actor": "root", "role": "admin", "result": "allowed"}
+    ]},
+    {"route": "POST /account/tokens/{id}/delete", "rule": ["owner of token with role admin or user"], "access": [
+      {"actor": "anna", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "anna", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "object": "of another user", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "own", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "of another user", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "own", "result": "refused"},
+      {"actor": "anonymous", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "root", "role": "admin", "object": "of another user", "result": "refused"},
+      {"actor": "root", "role": "admin", "object": "own", "result": "allowed"}
+    ]},
+    {"route": "GET /admin/users", "rule": ["role admin"], "access": [
+      {"actor": "anna", "role": "user", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "result": "refused"},
+      {"actor": "anonymous", "result": "refused"},
+      {"actor": "ben", "role": "user", "result": "refused"},
+      {"actor": "root", "role": "admin", "result": "allowed"}
+    ]},
+    {"route": "POST /admin/users/{id}/disable", "rule": ["role admin", "works on user"], "access": [
+      {"actor": "anna", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "anna", "role": "user", "object": "own", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "of another user", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "own", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "of another user", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "own", "result": "refused"},
+      {"actor": "anonymous", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "own", "result": "refused"},
+      {"actor": "root", "role": "admin", "object": "of another user", "result": "allowed"}
+    ]},
+    {"route": "POST /admin/users/{id}/role", "rule": ["role admin", "works on user"], "access": [
+      {"actor": "anna", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "anna", "role": "user", "object": "own", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "of another user", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "own", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "of another user", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "own", "result": "refused"},
+      {"actor": "anonymous", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "own", "result": "refused"},
+      {"actor": "root", "role": "admin", "object": "of another user", "result": "allowed"}
+    ]},
+    {"route": "GET /api/", "rule": ["nobody"], "access": [
+      {"actor": "anna", "role": "user", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "result": "refused"},
+      {"actor": "anonymous", "result": "refused"},
+      {"actor": "ben", "role": "user", "result": "refused"},
+      {"actor": "root", "role": "admin", "result": "refused"}
+    ]},
+    {"route": "GET /export", "rule": ["role admin", "role read token", "role user", "role write token"], "access": [
+      {"actor": "anna", "role": "user", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "result": "allowed"},
+      {"actor": "anna writes", "role": "write token", "result": "allowed"},
+      {"actor": "anonymous", "result": "refused"},
+      {"actor": "ben", "role": "user", "result": "allowed"},
+      {"actor": "root", "role": "admin", "result": "allowed"}
+    ]},
+    {"route": "GET /forgot", "rule": ["anyone"], "access": [
+      {"actor": "anonymous", "result": "allowed"}
+    ]},
+    {"route": "POST /forgot", "rule": ["anyone"], "access": [
+      {"actor": "anonymous", "result": "allowed"}
+    ]},
+    {"route": "GET /healthz", "rule": ["anyone"], "access": [
+      {"actor": "anonymous", "result": "allowed"}
+    ]},
+    {"route": "POST /import", "rule": ["role admin", "role user", "role write token"], "access": [
+      {"actor": "anna", "role": "user", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "result": "allowed"},
+      {"actor": "anonymous", "result": "refused"},
+      {"actor": "ben", "role": "user", "result": "allowed"},
+      {"actor": "root", "role": "admin", "result": "allowed"}
+    ]},
+    {"route": "GET /login", "rule": ["anyone"], "access": [
+      {"actor": "anonymous", "result": "allowed"}
+    ]},
+    {"route": "POST /login", "rule": ["anyone"], "access": [
+      {"actor": "anonymous", "result": "allowed"}
+    ]},
+    {"route": "POST /logout", "rule": ["role admin", "role user"], "access": [
+      {"actor": "anna", "role": "user", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "result": "refused"},
+      {"actor": "anonymous", "result": "refused"},
+      {"actor": "ben", "role": "user", "result": "allowed"},
+      {"actor": "root", "role": "admin", "result": "allowed"}
+    ]},
+    {"route": "GET /notebooks", "rule": ["role admin", "role read token", "role user", "role write token"], "access": [
+      {"actor": "anna", "role": "user", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "result": "allowed"},
+      {"actor": "anna writes", "role": "write token", "result": "allowed"},
+      {"actor": "anonymous", "result": "refused"},
+      {"actor": "ben", "role": "user", "result": "allowed"},
+      {"actor": "root", "role": "admin", "result": "allowed"}
+    ]},
+    {"route": "POST /notebooks", "rule": ["role admin", "role user", "role write token"], "access": [
+      {"actor": "anna", "role": "user", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "result": "allowed"},
+      {"actor": "anonymous", "result": "refused"},
+      {"actor": "ben", "role": "user", "result": "allowed"},
+      {"actor": "root", "role": "admin", "result": "allowed"}
+    ]},
+    {"route": "GET /notebooks/{id}", "rule": ["owner of notebook with role admin or read token or user or write token"], "access": [
+      {"actor": "anna", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "anna", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "object": "of another user", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "own", "result": "allowed"},
+      {"actor": "anna writes", "role": "write token", "object": "of another user", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "own", "result": "allowed"},
+      {"actor": "anonymous", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "root", "role": "admin", "object": "of another user", "result": "refused"},
+      {"actor": "root", "role": "admin", "object": "own", "result": "allowed"}
+    ]},
+    {"route": "POST /notebooks/{notebook}/notes/{note}", "rule": ["owner of notebook with role admin or user or write token", "{note} is id of note", "{notebook} is id of notebook"], "access": [
+      {"actor": "anna", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "anna", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "object": "of another user", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "own", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "of another user", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "own", "result": "allowed"},
+      {"actor": "anonymous", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "root", "role": "admin", "object": "of another user", "result": "refused"},
+      {"actor": "root", "role": "admin", "object": "own", "result": "allowed"}
+    ]},
+    {"route": "GET /notes", "rule": ["role admin", "role read token", "role user", "role write token"], "access": [
+      {"actor": "anna", "role": "user", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "result": "allowed"},
+      {"actor": "anna writes", "role": "write token", "result": "allowed"},
+      {"actor": "anonymous", "result": "refused"},
+      {"actor": "ben", "role": "user", "result": "allowed"},
+      {"actor": "root", "role": "admin", "result": "allowed"}
+    ]},
+    {"route": "POST /notes", "rule": ["role admin", "role user", "role write token"], "access": [
+      {"actor": "anna", "role": "user", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "result": "allowed"},
+      {"actor": "anonymous", "result": "refused"},
+      {"actor": "ben", "role": "user", "result": "allowed"},
+      {"actor": "root", "role": "admin", "result": "allowed"}
+    ]},
+    {"route": "GET /notes/{id}", "rule": ["owner of note with role admin or read token or user or write token"], "access": [
+      {"actor": "anna", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "anna", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "object": "of another user", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "own", "result": "allowed"},
+      {"actor": "anna writes", "role": "write token", "object": "of another user", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "own", "result": "allowed"},
+      {"actor": "anonymous", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "root", "role": "admin", "object": "of another user", "result": "refused"},
+      {"actor": "root", "role": "admin", "object": "own", "result": "allowed"}
+    ]},
+    {"route": "POST /notes/{id}", "rule": ["owner of note with role admin or user or write token"], "access": [
+      {"actor": "anna", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "anna", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "object": "of another user", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "own", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "of another user", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "own", "result": "allowed"},
+      {"actor": "anonymous", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "root", "role": "admin", "object": "of another user", "result": "refused"},
+      {"actor": "root", "role": "admin", "object": "own", "result": "allowed"}
+    ]},
+    {"route": "POST /notes/{id}/delete", "rule": ["owner of note with role admin or user or write token"], "access": [
+      {"actor": "anna", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "anna", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "object": "of another user", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "own", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "of another user", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "own", "result": "allowed"},
+      {"actor": "anonymous", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "root", "role": "admin", "object": "of another user", "result": "refused"},
+      {"actor": "root", "role": "admin", "object": "own", "result": "allowed"}
+    ]},
+    {"route": "POST /notes/{id}/share", "rule": ["owner of note with role admin or user"], "access": [
+      {"actor": "anna", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "anna", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "object": "of another user", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "own", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "of another user", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "own", "result": "refused"},
+      {"actor": "anonymous", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "root", "role": "admin", "object": "of another user", "result": "refused"},
+      {"actor": "root", "role": "admin", "object": "own", "result": "allowed"}
+    ]},
+    {"route": "POST /notes/{id}/unshare", "rule": ["owner of note with role admin or user"], "access": [
+      {"actor": "anna", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "anna", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "object": "of another user", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "own", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "of another user", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "own", "result": "refused"},
+      {"actor": "anonymous", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "root", "role": "admin", "object": "of another user", "result": "refused"},
+      {"actor": "root", "role": "admin", "object": "own", "result": "allowed"}
+    ]},
+    {"route": "GET /password/{id}", "rule": ["whoever knows the code of mail"], "access": [
+      {"actor": "anna", "role": "user", "object": "of another user, with a wrong code", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "of another user, with a wrong code", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "of another user, with a wrong code", "result": "refused"},
+      {"actor": "anonymous", "object": "of another user, with a wrong code", "result": "refused"},
+      {"actor": "anonymous", "object": "of another user, with the right code", "result": "allowed"},
+      {"actor": "ben", "role": "user", "object": "of another user, with a wrong code", "result": "refused"},
+      {"actor": "root", "role": "admin", "object": "of another user, with a wrong code", "result": "refused"}
+    ]},
+    {"route": "POST /password/{id}", "rule": ["whoever knows the code of mail"], "access": [
+      {"actor": "anna", "role": "user", "object": "of another user, with a wrong code", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "of another user, with a wrong code", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "of another user, with a wrong code", "result": "refused"},
+      {"actor": "anonymous", "object": "of another user, with a wrong code", "result": "refused"},
+      {"actor": "anonymous", "object": "of another user, with the right code", "result": "allowed"},
+      {"actor": "ben", "role": "user", "object": "of another user, with a wrong code", "result": "refused"},
+      {"actor": "root", "role": "admin", "object": "of another user, with a wrong code", "result": "refused"}
+    ]},
+    {"route": "GET /register", "rule": ["anyone"], "access": [
+      {"actor": "anonymous", "result": "allowed"}
+    ]},
+    {"route": "POST /register", "rule": ["anyone"], "access": [
+      {"actor": "anonymous", "result": "allowed"}
+    ]},
+    {"route": "GET /shared/{id}", "rule": ["whoever knows the code of shared"], "access": [
+      {"actor": "anna", "role": "user", "object": "of another user, with a wrong code", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "of another user, with a wrong code", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "of another user, with a wrong code", "result": "refused"},
+      {"actor": "anonymous", "object": "of another user, with a wrong code", "result": "refused"},
+      {"actor": "anonymous", "object": "of another user, with the right code", "result": "allowed"},
+      {"actor": "ben", "role": "user", "object": "of another user, with a wrong code", "result": "refused"},
+      {"actor": "root", "role": "admin", "object": "of another user, with a wrong code", "result": "refused"}
+    ]},
+    {"route": "GET /static/style.css", "rule": ["anyone"], "access": [
+      {"actor": "anonymous", "result": "allowed"}
+    ]},
+    {"route": "GET /{$}", "rule": ["anyone"], "access": [
+      {"actor": "anonymous", "result": "allowed"}
+    ]}
+  ]
+}

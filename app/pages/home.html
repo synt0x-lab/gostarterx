@@ -1,0 +1,5 @@
+{{define "home"}}{{template "top" .}}
+<h1>Welcome</h1>
+{{if .Me.ID}}<p>Hello, {{.Me.Name}}. <a href="/notes">Go to your notes.</a></p>
+{{else}}<p><a href="/login">Sign in</a> or <a href="/register">register</a> to write notes.</p>{{end}}
+{{template "bottom" .}}{{end}}

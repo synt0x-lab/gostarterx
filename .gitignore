@@ -1,0 +1,12 @@
+# Build output
+/gostarterx
+*.test
+*.out
+*.prof
+
+# Secrets, editors and systems
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store

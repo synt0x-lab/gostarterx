@@ -1,0 +1,22 @@
+{{define "tokens"}}{{template "top" .}}
+<h1>API tokens</h1>
+<p>With a token, a program can use your notes. Send it in the header <code>Authorization: Bearer</code>.</p>
+<ul>
+  {{range .Data}}<li>{{.Name}}, {{if .MayWrite}}reads and writes{{else}}only reads{{end}}, until {{.Expires}}
+    <form method="post" action="/account/tokens/{{.ID}}/delete"><button>Delete</button></form></li>
+  {{else}}<li>None yet.</li>{{end}}
+</ul>
+<h2>A new token</h2>
+<form method="post" action="/account/tokens">
+  <label>Name <input name="name" maxlength="100" required></label>
+  <label>It may <select name="may"><option value="read">only read</option><option value="write">read and write</option></select></label>
+  <button>Create</button>
+</form>
+{{template "bottom" .}}{{end}}
+
+{{define "token"}}{{template "top" .}}
+<h1>Your new token</h1>
+<p>Copy it now. You cannot see it again.</p>
+<p><code>{{.Data}}</code></p>
+<p><a href="/account/tokens">Back to the tokens</a></p>
+{{template "bottom" .}}{{end}}

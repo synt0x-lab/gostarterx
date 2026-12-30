@@ -1,0 +1,22 @@
+{{define "register"}}{{template "top" .}}
+<h1>Register</h1>
+<p>You get an e-mail with a link. There you choose your name and your password.</p>
+<form method="post" action="/register">
+  <label>E-mail address <input name="email" type="email" autocomplete="username" required></label>
+  <button>Send the e-mail</button>
+</form>
+{{template "bottom" .}}{{end}}
+
+{{define "forgot"}}{{template "top" .}}
+<h1>Forgot the password?</h1>
+<p>You get an e-mail with a link. There you choose a new one.</p>
+<form method="post" action="/forgot">
+  <label>E-mail address <input name="email" type="email" autocomplete="username" required></label>
+  <button>Send the e-mail</button>
+</form>
+{{template "bottom" .}}{{end}}
+
+{{define "mailed"}}{{template "top" .}}
+<h1>Look into your mailbox</h1>
+<p>If {{.Data}} can get an e-mail from us, it arrives within a few minutes. Look into the spam folder too.</p>
+{{template "bottom" .}}{{end}}

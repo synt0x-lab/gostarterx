@@ -1,0 +1,65 @@
+# For your own computer only: everybody can read these passwords.
+#
+#   docker compose up --build
+#   docker compose run --rm app admin you@example.com
+#
+# Then open http://localhost:8080, and http://localhost:8025 for the e-mails. None of them is really sent.
+name: gostarterx
+
+x-app: &app
+  build: .
+  image: gostarterx
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  app:
+    <<: *app
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      PUBLIC_URL: http://localhost:8080
+      DATABASE: app:dev-only-app@tcp(mysql)/gostarterx
+      SMTP_SERVER: mail:1025
+      MAIL_FROM: notes@example.com
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Creates and changes the tables, with an account of its own, and then stops.
+  migrate:
+    <<: *app
+    command: [migrate]
+    environment:
+      MIGRATE_DATABASE: migrate:dev-only-migrate@tcp(mysql)/gostarterx
+    depends_on:
+      mysql: { condition: service_healthy }
+
+  mysql:
+    image: mysql:8.4.13.1@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: gostarterx
+    configs:
+      - { source: accounts, target: /docker-entrypoint-initdb.d/accounts.sql }
+    volumes: [data:/var/lib/mysql]
+    healthcheck:
+      test: [CMD, mysqladmin, ping, --host=127.0.0.1, --user=app, --password=dev-only-app]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  # Shows the e-mails that the application sends.
+  mail:
+    image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    ports: ["127.0.0.1:8025:8025"]
+
+volumes:
+  data:
+
+configs:
+  # The account "app" gets its rights from the migrations, table by table.
+  accounts:
+    content: |
+      CREATE USER 'migrate'@'%' IDENTIFIED BY 'dev-only-migrate';
+      GRANT ALL ON gostarterx.* TO 'migrate'@'%' WITH GRANT OPTION;
+      CREATE USER 'app'@'%' IDENTIFIED BY 'dev-only-app';

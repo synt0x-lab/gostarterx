@@ -1,0 +1,8 @@
+# Only what the image needs
+*
+!go.mod
+!go.sum
+!main.go
+!app
+app/*_test.go
+app/testdata

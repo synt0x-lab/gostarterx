@@ -1,0 +1,29 @@
+{{define "top"}}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GoStarterX</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<nav>
+  <a href="/">GoStarterX</a>
+  {{if .Me.ID}}
+    <a href="/notes">Notes</a>
+    <a href="/notebooks">Notebooks</a>
+    {{if eq .Me.Role "admin"}}<a href="/admin/users">Users</a>{{end}}
+    <a href="/account">{{.Me.Email}}</a>
+    <form method="post" action="/logout"><button>Sign out</button></form>
+  {{else}}
+    <a href="/login">Sign in</a>
+  {{end}}
+</nav>
+<main>
+{{end}}
+
+{{define "bottom"}}
+</main>
+</body>
+</html>
+{{end}}

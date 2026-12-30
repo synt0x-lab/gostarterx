@@ -1,0 +1,17 @@
+{{define "account"}}{{template "top" .}}
+<h1>Your account</h1>
+<p>{{.Me.Email}}, role: {{.Me.Role}}</p>
+<form method="post" action="/account">
+  <label>Name <input name="name" value="{{.Me.Name}}" maxlength="100" required></label>
+  <button>Save</button>
+</form>
+<p><a href="/account/tokens">API tokens</a></p>
+<h2>Change the password</h2>
+<p>This signs you out everywhere else, and deletes your API tokens.</p>
+<form method="post" action="/account/password">
+  <label>Current password <input name="current" type="password" autocomplete="current-password" required></label>
+  <label>New password, at least 15 characters
+    <input name="new" type="password" minlength="15" autocomplete="new-password" required></label>
+  <button>Change</button>
+</form>
+{{template "bottom" .}}{{end}}

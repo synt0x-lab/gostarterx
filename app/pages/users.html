@@ -1,0 +1,18 @@
+{{define "users"}}{{template "top" .}}
+<h1>All users</h1>
+<p>If you disable an account, it is signed out everywhere, and its API tokens are deleted.</p>
+<table>
+  <tr><th>E-mail address</th><th>Name</th><th>Role</th><th></th></tr>
+  {{range .Data}}<tr><td>{{.Email}}</td><td>{{.Name}}</td><td>{{.Role}}{{if .Disabled}}, disabled{{end}}</td><td>
+    {{if ne .ID $.Me.ID}}
+    <form method="post" action="/admin/users/{{.ID}}/role">
+      {{if eq .Role "admin"}}<button name="role" value="user">Make a user</button>{{else}}<button name="role" value="admin">Make an administrator</button>{{end}}
+    </form>
+    <form method="post" action="/admin/users/{{.ID}}/disable">
+      {{if .Disabled}}<button name="disabled" value="no">Enable</button>{{else}}<button name="disabled" value="yes">Disable</button>{{end}}
+    </form>
+    {{end}}
+  </td></tr>
+  {{end}}
+</table>
+{{template "bottom" .}}{{end}}

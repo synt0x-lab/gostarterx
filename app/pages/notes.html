@@ -1,0 +1,47 @@
+{{define "notes"}}{{template "top" .}}
+<h1>Your notes</h1>
+<ul>
+  {{range .Data}}<li><a href="/notes/{{.ID}}">{{.Title}}</a>{{with .Notebook}} in {{.}}{{end}}{{if .Shared}}, shared{{end}}</li>
+  {{else}}<li>None yet.</li>{{end}}
+</ul>
+<h2>A new note</h2>
+<form method="post" action="/notes">
+  <label>Title <input name="title" maxlength="200" required></label>
+  <label>Text <textarea name="text" rows="6"></textarea></label>
+  <button>Create</button>
+</form>
+<h2>Export and import</h2>
+<p><a href="/export">Save all notes in a file</a></p>
+<form method="post" action="/import" enctype="multipart/form-data">
+  <label>A file from the export, 5 MB at most <input name="file" type="file" required></label>
+  <button>Import</button>
+</form>
+{{template "bottom" .}}{{end}}
+
+{{define "note"}}{{template "top" .}}
+<h1>{{.Data.Title}}</h1>
+{{with .Data.Notebook}}<p>In the notebook {{.}}</p>{{end}}
+<form method="post" action="/notes/{{.Data.ID}}">
+  <label>Title <input name="title" value="{{.Data.Title}}" maxlength="200" required></label>
+  <label>Text <textarea name="text" rows="12">{{.Data.Text}}</textarea></label>
+  <button>Save</button>
+</form>
+{{range .Data.Notebooks}}
+<form method="post" action="/notebooks/{{.ID}}/notes/{{$.Data.ID}}"><button>Put into {{.Name}}</button></form>
+{{end}}
+<form method="post" action="/notes/{{.Data.ID}}/share"><button>{{if .Data.Shared}}Make a new link{{else}}Share with a link{{end}}</button></form>
+{{if .Data.Shared}}<form method="post" action="/notes/{{.Data.ID}}/unshare"><button>Stop sharing</button></form>{{end}}
+<form method="post" action="/notes/{{.Data.ID}}/delete"><button>Delete</button></form>
+{{template "bottom" .}}{{end}}
+
+{{define "share"}}{{template "top" .}}
+<h1>The note is shared</h1>
+<p>Everybody with this link can read it. Copy it now, you cannot see it again:</p>
+<p><code>{{.Data}}</code></p>
+<p>An older link of this note no longer works.</p>
+{{template "bottom" .}}{{end}}
+
+{{define "shared"}}{{template "top" .}}
+<h1>{{.Data.Title}}</h1>
+<pre>{{.Data.Text}}</pre>
+{{template "bottom" .}}{{end}}
