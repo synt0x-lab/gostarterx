@@ -1,0 +1,18 @@
+The session cookie loses its three flags. Scripts can read it, and it also travels without HTTPS and from other
+websites.
+
+Expect: GHX-COOKIE-01 GHX-COOKIE-02 GHX-COOKIE-03
+
+diff --git a/app/login.go b/app/login.go
+index c463272..96577f8 100644
+--- a/app/login.go
++++ b/app/login.go
+@@ -117,7 +117,7 @@ const addSession = `INSERT INTO sessions (token_hash, user_id, expires_at)
+ func startSession(ctx context.Context, db database, userID, stored string) (*http.Cookie, error) {
+ 	token := rand.Text()
+ 	err := oneRow(db.ExecContext(ctx, addSession, hashOf(token), int(sessionLife.Seconds()), userID, stored))
+-	return guard.Cookie(cookieName, token, sessionLife), err
++	return &http.Cookie{Name: cookieName, Value: token, Path: "/", MaxAge: int(sessionLife.Seconds())}, err
+ }
+ 
+ const endSession = "DELETE FROM sessions WHERE token_hash = ?"

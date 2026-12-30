@@ -1,0 +1,29 @@
+The logout only deletes the cookie in the browser. Whoever has a copy of it stays signed in.
+
+Expect: GHX-SESSION-01
+
+diff --git a/app/login.go b/app/login.go
+index c463272..3d6a0a2 100644
+--- a/app/login.go
++++ b/app/login.go
+@@ -120,8 +120,6 @@ func startSession(ctx context.Context, db database, userID, stored string) (*htt
+ 	return guard.Cookie(cookieName, token, sessionLife), err
+ }
+ 
+-const endSession = "DELETE FROM sessions WHERE token_hash = ?"
+-
+ // endLogins removes everything with which somebody could still use the account: the sessions, the API tokens
+ // and the links in e-mails.
+ func endLogins(ctx context.Context, tx *sql.Tx, userID string) error {
+@@ -206,11 +204,6 @@ func (a *App) removeOld(ctx context.Context) {
+ }
+ 
+ func (a *App) logout(w http.ResponseWriter, r *http.Request) error {
+-	if c, err := r.Cookie(cookieName); err == nil {
+-		if _, err := a.db.ExecContext(r.Context(), endSession, hashOf(c.Value)); err != nil {
+-			return err
+-		}
+-	}
+ 	http.SetCookie(w, guard.Cookie(cookieName, "", -1))
+ 	return seeOther(w, r, "/login?done=logout")
+ }

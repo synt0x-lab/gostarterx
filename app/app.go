@@ -81,7 +81,7 @@ func (a *App) routes() []endpoint {
 		{"GET /account", access.Roles(person...), a.showAccount},
 		{"POST /account", access.Roles(person...), a.editAccount},
 		{"POST /account/password", access.Roles(person...), a.changePassword},
-		{"GET /account/tokens", access.Roles(person...), a.listTokens},
+		{"GET /account/tokens", owner("token", person), a.listTokens},
 		{"POST /account/tokens", access.Roles(person...), a.addToken},
 		{"POST /account/tokens/{id}/delete", owner("token", person), a.deleteToken},
 
@@ -96,6 +96,7 @@ func (a *App) routes() []endpoint {
 		{"GET /notes/{id}", owner("note", reader), a.showNote},
 		{"POST /notes/{id}", owner("note", writer), a.editNote},
 		{"POST /notes/{id}/delete", owner("note", writer), a.deleteNote},
+		{"DELETE /notes/{id}", owner("note", writer), a.deleteNote}, // for programs: a form cannot send it
 		{"POST /notes/{id}/share", owner("note", person), a.shareNote},
 		{"POST /notes/{id}/unshare", owner("note", person), a.unshareNote},
 		{"GET /shared/{id}", access.Link("shared", "code"), a.showShared},
@@ -149,6 +150,7 @@ func (a *App) Server(addr string) (*http.Server, error) {
 			Refuse:    a.refuse,
 			Off: []guard.Off{
 				{Defence: "host", Route: "GET /healthz", Reason: "a health check asks by IP address"},
+				{Defence: "owner", Route: "GET /account/tokens", Reason: "a list has no ID; the query tokensOf has the owner"},
 				{Defence: "link", Route: "GET /password/{id}", Reason: "the query findLink checks the code"},
 				{Defence: "link", Route: "POST /password/{id}", Reason: "the query findLink checks the code"},
 				{Defence: "link", Route: "GET /shared/{id}", Reason: "the query findShared checks the code"},

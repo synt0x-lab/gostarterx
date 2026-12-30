@@ -76,6 +76,20 @@ func TestTokens(t *testing.T) {
 	reads.want(200, "/notes", nil)
 	reads.want(403, "/notes", url.Values{"title": {"x"}})
 	writes.want(303, "/notes", url.Values{"title": {"x"}})
+	remove := func(b *browser, address string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodDelete, "https://"+testHost+address, nil)
+		r.Header.Set("Authorization", "Bearer "+b.token)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	note := find(t, `/notes/\d+`, writes.want(303, "/notes", url.Values{"title": {"y"}}))
+	wantStatus(t, "DELETE with a token that only reads", remove(reads, note), 403)
+	if w := remove(writes, note); w.Code != 204 || w.Body.Len() != 0 {
+		t.Errorf("DELETE: status %d, %s", w.Code, w.Body)
+	}
+	wantStatus(t, "DELETE again", remove(writes, note), 404)
+
 	list := anna.want(200, "/account/tokens", nil)
 	if strings.Contains(list, "token of ben") || strings.Contains(list, reads.token) {
 		t.Errorf("the list has a token of somebody else, or a secret: %s", list)
@@ -114,6 +128,9 @@ func TestTokens(t *testing.T) {
 		t.Fatal(err)
 	}
 	(&browser{testApp: a, h: h, token: "old"}).want(401, "/notes", nil)
+	if list := a.as(h, "anna").want(200, "/account/tokens", nil); strings.Contains(list, "old, reads") {
+		t.Errorf("the list has a token that is over: %s", list)
+	}
 	send(h, "192.0.2.1", "/login", credentials(emailOf("ben"), testPassword))
 	if n := a.count("SELECT COUNT(*) FROM tokens WHERE name = 'old'"); n != 0 {
 		t.Error("a token that is over is still there after a login")
@@ -149,6 +166,32 @@ func TestShare(t *testing.T) {
 	a.as(h, "anna").want(303, at+"/unshare", url.Values{})
 	visitor.want(404, second, nil)
 	visitor.want(404, strings.Split(second, "?")[0], nil)
+}
+
+// Links that leave the application begin with PublicURL, whatever address the request names. guard refuses
+// other hosts, but not another port.
+func TestLinksBeginWithPublicURL(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	h := a.server().Handler
+	elsewhere := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Host = testHost + ":8443"
+		h.ServeHTTP(w, r)
+	})
+	anna := a.as(elsewhere, "anna")
+	note := find(t, `/notes/\d+`, anna.want(303, "/notes", url.Values{"title": {"x"}}))
+	if page := anna.want(200, note+"/share", url.Values{}); !strings.Contains(page, "<code>https://"+testHost+"/shared/") {
+		t.Errorf("the link to the note has another address: %s", page)
+	}
+	for _, c := range []struct{ page, email, want string }{
+		{"/register", "new@example.test", "/password/"}, {"/register", emailOf("ben"), "/forgot"}, {"/forgot", emailOf("ben"), "/password/"},
+	} {
+		anna.want(200, c.page, url.Values{"email": {c.email}})
+		mails := a.settled()
+		if text := mails[len(mails)-1].text; !strings.Contains(text, " https://"+testHost+c.want) && !strings.Contains(text, "\nhttps://"+testHost+c.want) {
+			t.Errorf("%s: the link in the e-mail has another address: %s", c.page, text)
+		}
+	}
 }
 
 func TestAdministrator(t *testing.T) {
@@ -191,8 +234,9 @@ func TestNotebooks(t *testing.T) {
 	note := find(t, `/notes/\d+`, anna.want(303, "/notes", url.Values{"title": {"Tickets"}, "owner_id": {a.ids["ben"]}}))
 	ben.want(404, note, nil) // the field owner_id has no effect
 	anna.want(303, book+note, url.Values{})
-	if page := anna.want(200, book, nil); !strings.Contains(page, "Tickets") {
-		t.Errorf("the note is not in the notebook: %s", page)
+	anna.want(303, "/notes", url.Values{"title": {"Somewhere else"}})
+	if page := anna.want(200, book, nil); !strings.Contains(page, "Tickets") || strings.Contains(page, "Somewhere else") {
+		t.Errorf("the notebook does not have just its own note: %s", page)
 	}
 	foreign := find(t, `/notebooks/\d+`, ben.want(200, "/notebooks", nil))
 	anna.want(404, foreign+note, url.Values{})
@@ -247,6 +291,7 @@ func TestExportAndImport(t *testing.T) {
 		"the second is wrong": {`[{"title": "good"}, {"title": " "}]`, 422},
 		"not a list":          {`{"title": "x"}`, 422},
 		"cut off":             {`[{"title": "x"}`, 422},
+		"a wrong end":         {`[{"title": "x"}}`, 422},
 		"too many":            {"[" + strings.Repeat(`{"title": "x"},`, maxNotes) + `{"title": "x"}]`, 422},
 		"too large":           {`[{"title": "` + strings.Repeat("x", maxImport) + `"}]`, 413},
 	} {
@@ -266,6 +311,20 @@ func TestImportStopsEarly(t *testing.T) {
 	}
 	if read := size - file.Len(); read > size/10 {
 		t.Errorf("%d of %d bytes were read", read, size)
+	}
+}
+
+// After an action, the next page says what was done. The text comes from the application, and not from the address.
+func TestTextAfterRedirect(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	anna := a.as(a.server().Handler, "anna")
+	to := find(t, `/account\?done=name$`, anna.want(303, "/account", url.Values{"name": {"Anna"}}))
+	if page := anna.want(200, to, nil); !strings.Contains(page, "Your name is saved.") {
+		t.Errorf("the page does not say what was done: %s", page)
+	}
+	if page := anna.want(200, "/account?done=You+won", nil); strings.Contains(page, "You won") || strings.Contains(page, `role="status"`) {
+		t.Errorf("the page shows a text from the address: %s", page)
 	}
 }
 

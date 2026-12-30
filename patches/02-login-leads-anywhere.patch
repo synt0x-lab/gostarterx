@@ -1,0 +1,17 @@
+The login believes the field next. So a link to our login can end on the website of somebody else.
+
+Expect: GHX-REDIRECT-01
+
+diff --git a/app/login.go b/app/login.go
+index c463272..0dd8c28 100644
+--- a/app/login.go
++++ b/app/login.go
+@@ -186,7 +186,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) error {
+ 		return err
+ 	}
+ 	http.SetCookie(w, cookie)
+-	return seeOther(w, r, localPath(r.PostForm.Get("next")))
++	return seeOther(w, r, r.PostForm.Get("next"))
+ }
+ 
+ // removeOld removes what is over, of everybody. It looks before it deletes, because a DELETE locks rows that

@@ -1,0 +1,2 @@
+# The patches fit only if every file has the same line endings on every system.
+* text=auto eol=lf

@@ -1,0 +1,19 @@
+The login says that an address is unknown. So everybody can find out who has an account here.
+
+Expect: GHX-LOGIN-02
+
+diff --git a/app/login.go b/app/login.go
+index c463272..ba13e5d 100644
+--- a/app/login.go
++++ b/app/login.go
+@@ -178,7 +178,9 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) error {
+ 		if err := a.audit(r, a.db, event{user: id, action: "login refused"}); err != nil {
+ 			return err
+ 		}
+-		// The same for a wrong password, an unknown address and a disabled account.
++		if id == "" {
++			return problem{http.StatusUnauthorized, "Nobody has this e-mail address."}
++		}
+ 		return problem{http.StatusUnauthorized, "The e-mail address or the password is wrong."}
+ 	}
+ 	a.removeOld(r.Context())

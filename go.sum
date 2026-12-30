@@ -4,8 +4,8 @@ github.com/go-sql-driver/mysql v1.11.0 h1:0dFnuu2mR7g+8Smo/rL18y1WnTLgVrHttzSahf
 github.com/go-sql-driver/mysql v1.11.0/go.mod h1:evJsoGjlO/9BFsnfXyjtluDYb3OSGzPNOnUaBl/2Dao=
 github.com/klauspost/compress v1.19.2 h1:hMRETovs/pu/dVWN7zIT1PGG8t509MwT6bO7XSi26R8=
 github.com/klauspost/compress v1.19.2/go.mod h1:cwPg85FWrGar70rWktvGQj8/hthj3wpl0PGDogxkrSQ=
-github.com/synt0x-lab/gohardenx v0.6.0 h1:xOKf3gIXEOCJQgLFZWccbgXpEbK09D9lvY794pkXzlk=
-github.com/synt0x-lab/gohardenx v0.6.0/go.mod h1:VwmflpEdWZiWiyTzqFA0t0UmIdhXWC6RWh/ofwSMbHo=
+github.com/synt0x-lab/gohardenx v0.7.0 h1:3oHFC5CLxw260uHIxwyfklid6vCvXMIuvLHxXLgiuYw=
+github.com/synt0x-lab/gohardenx v0.7.0/go.mod h1:VwmflpEdWZiWiyTzqFA0t0UmIdhXWC6RWh/ofwSMbHo=
 golang.org/x/crypto v0.62.0 h1:fnfBGeDTM7ALeYoo88VbAksoKfWscObCOiUvImAbwZo=
 golang.org/x/crypto v0.62.0/go.mod h1:qywgRrkk8CUzHAezvsBJWGQjrBXHTAgebh8POubonFg=
 golang.org/x/sys v0.51.0 h1:GiQbI5SIsPK6ijvHbEJTccHfVpu1NeUOzk2I0ojkU/s=

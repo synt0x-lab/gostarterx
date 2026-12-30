@@ -1,0 +1,18 @@
+The rule itself is wrong: every person may open the page for administrators. No attack can notice that, because the
+test reads the same rules. The snapshot in app/testdata/permissions.json does.
+
+Expect: snapshot
+
+diff --git a/app/app.go b/app/app.go
+index fb404c4..4dec639 100644
+--- a/app/app.go
++++ b/app/app.go
+@@ -104,7 +104,7 @@ func (a *App) routes() []endpoint {
+ 		{"GET /export", access.Roles(reader...), a.export},
+ 		{"POST /import", access.Roles(writer...), a.importNotes},
+ 
+-		{"GET /admin/users", access.Roles("admin"), a.listUsers},
++		{"GET /admin/users", access.Roles(person...), a.listUsers},
+ 		{"POST /admin/users/{id}/role", access.Roles("admin").On("user"), a.setRole},
+ 		{"POST /admin/users/{id}/disable", access.Roles("admin").On("user"), a.disableUser},
+ 

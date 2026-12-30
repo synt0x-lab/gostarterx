@@ -1,0 +1,18 @@
+The form for the name also saves the field role, so every user can become an administrator.
+
+Expect: GHX-MASS-01
+
+diff --git a/app/account.go b/app/account.go
+index b6b285c..b4e8aef 100644
+--- a/app/account.go
++++ b/app/account.go
+@@ -26,7 +26,8 @@ func (a *App) editAccount(w http.ResponseWriter, r *http.Request) error {
+ 	if err := goodName(name); err != nil {
+ 		return err
+ 	}
+-	if err := oneRow(a.db.ExecContext(r.Context(), "UPDATE users SET name = ? WHERE id = ?", name, userID(r))); err != nil {
++	if err := oneRow(a.db.ExecContext(r.Context(), "UPDATE users SET name = ?, role = IF(? = 'admin', 'admin', role) WHERE id = ?",
++		name, field(r, "role"), userID(r))); err != nil {
+ 		return err
+ 	}
+ 	return seeOther(w, r, "/account?done=name")

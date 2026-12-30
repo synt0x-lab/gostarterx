@@ -110,6 +110,10 @@ func (a *App) deleteNote(w http.ResponseWriter, r *http.Request) error {
 	if err := oneRow(a.db.ExecContext(r.Context(), removeNote, r.PathValue("id"), userID(r))); err != nil {
 		return err
 	}
+	if r.Method == http.MethodDelete {
+		w.WriteHeader(http.StatusNoContent) // a program needs no page
+		return nil
+	}
 	return seeOther(w, r, "/notes")
 }
 
@@ -167,7 +171,7 @@ func (a *App) addNotebook(w http.ResponseWriter, r *http.Request) error {
 	if _, err := a.db.ExecContext(r.Context(), createNotebook, userID(r), name); err != nil {
 		return err
 	}
-	return seeOther(w, r, "/notebooks")
+	return seeOther(w, r, "/notebooks?done=notebook")
 }
 
 func (a *App) showNotebook(w http.ResponseWriter, r *http.Request) error {

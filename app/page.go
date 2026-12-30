@@ -86,15 +86,26 @@ func (a *App) refuse(w http.ResponseWriter, r *http.Request, status int) {
 	a.writeProblem(w, r, problem{status, http.StatusText(status)})
 }
 
-// view is what a page gets: the user for the menu, and its own data.
+// view is what a page gets: the user for the menu, its own data, and what was just done.
 type view struct {
 	Me   user
 	Data any
+	Done string
+}
+
+// done has the texts that a page shows after a redirect, by the field "done" of its address. A link of somebody
+// else can only choose one of them, and not bring its own.
+var done = map[string]string{
+	"name":     "Your name is saved.",
+	"password": "Your password is saved.",
+	"notebook": "The notebook is there.",
+	"import":   "All notes of the file are imported.",
+	"logout":   "You are signed out.",
 }
 
 func (a *App) writeProblem(w http.ResponseWriter, r *http.Request, p problem) {
 	me, _ := a.me(r) // if the database fails, the page has the menu of a visitor
-	if err := render(w, p.status, "problem", view{me, p.text}); err != nil {
+	if err := render(w, p.status, "problem", view{Me: me, Data: p.text}); err != nil {
 		slog.Error("the page for a problem failed", "error", err)
 	}
 }
@@ -104,7 +115,7 @@ func (a *App) page(w http.ResponseWriter, r *http.Request, name string, data any
 	if err != nil {
 		return err
 	}
-	return render(w, http.StatusOK, name, view{me, data})
+	return render(w, http.StatusOK, name, view{me, data, done[r.URL.Query().Get("done")]})
 }
 
 // render completes the page before it sends the first byte, so an error can still get its own answer.

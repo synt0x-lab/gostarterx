@@ -205,6 +205,50 @@ func TestSessionsThatAreOver(t *testing.T) {
 	}
 }
 
+// Whatever ends a login ends only the right ones. An attack would not notice too many.
+func TestOthersStaySignedIn(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	h := a.server().Handler
+	anna, other, ben := a.as(h, "anna"), a.as(h, "anna"), a.as(h, "ben")
+	secret, err := a.token("ben", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	link, err := a.newLink(t.Context(), emailOf("ben"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	script, visitor := &browser{testApp: a, h: h, token: secret}, &browser{testApp: a, h: h}
+	benIsIn := func() {
+		t.Helper()
+		ben.want(200, "/account", nil)
+		script.want(200, "/notes", nil)
+		visitor.want(200, strings.TrimPrefix(link, "https://"+testHost), nil)
+	}
+
+	if out := anna.do("/logout", url.Values{}).Result().Cookies(); len(out) != 1 || out[0].Name != cookieName || out[0].MaxAge >= 0 {
+		t.Errorf("the logout does not delete the cookie: %v", out)
+	}
+	anna.want(303, "/account", nil) // to the login
+	other.want(200, "/account", nil)
+	benIsIn()
+	other.want(303, "/account/password", url.Values{"current": {testPassword}, "new": {newPassword}})
+	benIsIn()
+	if _, err := a.newLink(t.Context(), emailOf("anna")); err != nil {
+		t.Fatal(err)
+	}
+	benIsIn()
+
+	// The page for administrators also deletes the logins. An account that somebody disables in the database is closed too.
+	if _, err := a.db.Exec("UPDATE users SET disabled = TRUE WHERE name = 'ben'"); err != nil {
+		t.Fatal(err)
+	}
+	ben.want(303, "/account", nil)
+	script.want(401, "/notes", nil)
+	visitor.want(404, strings.TrimPrefix(link, "https://"+testHost), nil)
+}
+
 func TestPasswordLink(t *testing.T) {
 	t.Parallel()
 	a := newTestApp(t)
@@ -413,6 +457,26 @@ func TestStoredPassword(t *testing.T) {
 }
 
 // The account of the application must not be able to change tables or to hide what was done.
+// Each file in the folder migrations runs once, also if others ran before.
+func TestMigrate(t *testing.T) {
+	t.Parallel()
+	db := newDB(t)
+	var name string
+	if err := db.QueryRow("SELECT DATABASE()").Scan(&name); err != nil {
+		t.Fatal(err)
+	}
+	address := name + ":test@tcp(" + server.address + ")/" + name
+	if err := Migrate(t.Context(), address); err != nil {
+		t.Errorf("the second time: %v", err)
+	}
+	if _, err := server.root.Exec("UPDATE " + name + ".migrations SET name = 'migrations/000_other.sql'"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(t.Context(), address); err == nil || !strings.Contains(err.Error(), "'users' already exists") {
+		t.Errorf("a file that did not run yet was left out: %v", err)
+	}
+}
+
 func TestDatabaseRights(t *testing.T) {
 	t.Parallel()
 	a := newTestApp(t)

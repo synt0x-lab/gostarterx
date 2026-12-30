@@ -168,5 +168,5 @@ func (a *App) setPassword(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return seeOther(w, r, "/login?ready=yes")
+	return seeOther(w, r, "/login?done=password")
 }

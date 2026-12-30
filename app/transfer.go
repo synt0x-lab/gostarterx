@@ -68,7 +68,7 @@ func (a *App) importNotes(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return seeOther(w, r, "/notes")
+	return seeOther(w, r, "/notes?done=import")
 }
 
 // readNotes stops at the first note that is too many. In memory, very many empty notes need much more space than
@@ -90,7 +90,7 @@ func readNotes(from io.Reader) ([]noteInFile, error) {
 		}
 		file = append(file, n)
 	}
-	if _, err := d.Token(); err != nil { // the file ends before the list does
+	if _, err := d.Token(); err != nil { // the list has a wrong end
 		return nil, notOurs
 	}
 	return file, nil

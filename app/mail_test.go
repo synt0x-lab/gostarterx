@@ -125,6 +125,19 @@ func TestFullQueue(t *testing.T) {
 	}
 }
 
+// Whoever asks for an e-mail gets the answer before anybody looks whether there is an account.
+func TestAskForMailWithoutDatabase(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	h := a.server().Handler
+	if err := a.db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for _, address := range []string{"/register", "/forgot"} {
+		wantStatus(t, address, send(h, "192.0.2.1", address, url.Values{"email": {emailOf("anna")}}), http.StatusOK)
+	}
+}
+
 func TestClose(t *testing.T) {
 	t.Parallel()
 	a := newTestApp(t)

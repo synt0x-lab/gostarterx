@@ -1,0 +1,17 @@
+The list of notes no longer asks whose notes they are, so everybody sees all of them.
+
+Expect: GHX-ACCESS-06
+
+diff --git a/app/notes.go b/app/notes.go
+index 4ed75e4..c8254f6 100644
+--- a/app/notes.go
++++ b/app/notes.go
+@@ -23,7 +23,7 @@ func (b *notebook) columns() []any { return []any{&b.ID, &b.Name} }
+ const (
+ 	selectNotes = `SELECT n.id, n.title, n.text, COALESCE(b.name, ''), n.share_hash IS NOT NULL
+ 		FROM notes n LEFT JOIN notebooks b ON b.id = n.notebook_id `
+-	notesOf      = selectNotes + "WHERE n.owner_id = ? ORDER BY n.id"
++	notesOf      = selectNotes + "WHERE ? IS NOT NULL ORDER BY n.id"
+ 	notesIn      = selectNotes + "WHERE n.notebook_id = ? AND n.owner_id = ? ORDER BY n.id"
+ 	findNote     = selectNotes + "WHERE n.id = ? AND n.owner_id = ?"
+ 	notebooksOf  = "SELECT id, name FROM notebooks WHERE owner_id = ? ORDER BY name"

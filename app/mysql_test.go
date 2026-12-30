@@ -4,9 +4,11 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -15,10 +17,7 @@ import (
 	"github.com/go-sql-driver/mysql"
 )
 
-// The tests start a MySQL of their own with Docker, in memory, and remove it at the end. It is the image of
-// compose.yaml.
-const mysqlImage = "mysql:8.4.13.1@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea"
-
+// The tests start a MySQL of their own with Docker, in memory, and remove it at the end.
 var server struct {
 	once      sync.Once
 	container string
@@ -36,9 +35,17 @@ func TestMain(m *testing.M) {
 }
 
 func startMySQL() (err error) {
+	compose, err := os.ReadFile("../compose.yaml") // the same version as there
+	if err != nil {
+		return err
+	}
+	image := regexp.MustCompile(`mysql:\S+@sha256:\w+`).FindString(string(compose))
+	if image == "" {
+		return errors.New("compose.yaml has no image of MySQL with a digest")
+	}
 	// If the tests crash, nobody stops the container. So it ends by itself after a quarter of an hour.
 	out, err := exec.Command("docker", "run", "--rm", "--detach", "--publish", "127.0.0.1::3306", "--tmpfs", "/var/lib/mysql",
-		"--env", "MYSQL_ROOT_PASSWORD=test", "--entrypoint", "timeout", mysqlImage, "900", "docker-entrypoint.sh", "mysqld",
+		"--env", "MYSQL_ROOT_PASSWORD=test", "--entrypoint", "timeout", image, "900", "docker-entrypoint.sh", "mysqld",
 		"--skip-log-bin", "--innodb-flush-log-at-trx-commit=0", "--innodb-doublewrite=OFF", "--innodb-use-native-aio=OFF",
 		"--performance-schema=OFF").Output()
 	if err != nil {

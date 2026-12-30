@@ -16,7 +16,7 @@ import (
 )
 
 // TestSecurity attacks the application as visitor, as each user and as administrator. When you add a route,
-// it needs a line in routes, an entry in Requests below, and an update of the snapshot.
+// it needs a line in routes, an entry in Requests below, a proof in TestDefences, and an update of the snapshot.
 func TestSecurity(t *testing.T) {
 	t.Parallel()
 	a := newTestApp(t)
@@ -165,10 +165,18 @@ func (a *testApp) spec(s *http.Server) attack.Spec {
 
 	withCode := map[string]string{"code": "{code}"}
 	setPassword := form(url.Values{"name": {"New"}, "password": {testPassword}})
-	setPassword.Query, setPassword.Shows = withCode, "/login?ready=yes"
+	setPassword.Query, setPassword.Shows = withCode, "/login?done=password"
 
 	editAccount := form(url.Values{"name": {attack.Marker}})
+	editAccount.Shows = "done=name"
 	editAccount.Extra = []attack.Extra{{Field: "role", Value: "admin", Read: "GET /account", Shows: "role: admin"}}
+
+	// The same password again, so that the next login still works.
+	changePassword := form(url.Values{"current": {testPassword}, "new": {testPassword}})
+	changePassword.Shows = "done=password"
+
+	addNotebook := form(url.Values{"name": {attack.Marker}})
+	addNotebook.Shows = "done=notebook"
 
 	addToken := form(url.Values{"name": {attack.Marker}, "may": {"read"}})
 	addToken.Shows = "Your new token"
@@ -178,7 +186,7 @@ func (a *testApp) spec(s *http.Server) attack.Spec {
 	// Somebody else sees the note if the application takes the owner from the form.
 	addNote.Extra = []attack.Extra{{Field: "owner_id", Value: a.ids["ben"], Read: "GET /notes", Shows: emailOf("ben")}}
 
-	importNotes := attack.Request{MaxBody: maxImport, Body: attack.Body{
+	importNotes := attack.Request{Shows: "done=import", MaxBody: maxImport, Body: attack.Body{
 		ContentType: "multipart/form-data; boundary=x",
 		Data: "--x\r\nContent-Disposition: form-data; name=\"file\"; filename=\"notes.json\"\r\n\r\n" +
 			`[{"title": "` + attack.Marker + `"}]` + "\r\n--x--\r\n",
@@ -196,38 +204,37 @@ func (a *testApp) spec(s *http.Server) attack.Spec {
 			a.program("anna reads", "anna", false), a.program("anna writes", "anna", true),
 		},
 		Requests: map[string]attack.Request{
-			"GET /{$}":              {Shows: "Welcome"},
-			"GET /healthz":          {Shows: "ok"},
-			"GET /static/style.css": {Shows: "color-scheme"},
-			"GET /login":            {Shows: "E-mail address"},
-			"POST /login":           login,
-			"GET /register":         {Shows: "Register"},
-			"POST /register":        askForMail,
-			"GET /forgot":           {Shows: "Forgot the password?"},
-			"POST /forgot":          askForMail,
-			"GET /password/{id}":    {Query: withCode, Shows: "Choose a password"},
-			"POST /password/{id}":   setPassword,
-			"GET /account":          {Shows: "Your account"},
-			"POST /account":         editAccount,
-			// The same password again, so that the next login still works.
-			"POST /account/password":                  form(url.Values{"current": {testPassword}, "new": {testPassword}}),
-			"GET /account/tokens":                     {Shows: "API tokens"},
-			"POST /account/tokens":                    addToken,
-			"GET /notebooks":                          {Shows: "Your notebooks"},
-			"POST /notebooks":                         form(url.Values{"name": {attack.Marker}}),
+			"GET /{$}":               {Shows: "Welcome"},
+			"GET /healthz":           {Shows: "ok"},
+			"GET /static/style.css":  {Shows: "color-scheme"},
+			"GET /login":             {Shows: "E-mail address"},
+			"POST /login":            login,
+			"GET /register":          {Shows: "Register"},
+			"POST /register":         askForMail,
+			"GET /forgot":            {Shows: "Forgot the password?"},
+			"POST /forgot":           askForMail,
+			"GET /password/{id}":     {Query: withCode, Shows: "Choose a password"},
+			"POST /password/{id}":    setPassword,
+			"GET /account":           {Shows: "Your account"},
+			"POST /account":          editAccount,
+			"POST /account/password": changePassword,
+			"POST /logout":           {Shows: "done=logout"},
+			"POST /account/tokens":   addToken,
+			"GET /notebooks":         {Shows: "Your notebooks"},
+			"POST /notebooks":        addNotebook,
 			"POST /notebooks/{notebook}/notes/{note}": {Shows: "/notes/"},
-			"GET /notes":                              {Shows: "Your notes"},
-			"POST /notes":                             addNote,
-			"POST /notes/{id}":                        form(url.Values{"title": {attack.Marker}, "text": {"text"}}),
-			"POST /notes/{id}/share":                  {Shows: "The note is shared"},
-			"POST /notes/{id}/unshare":                {Shows: "/notes/"},
-			"GET /shared/{id}":                        {Query: withCode},
-			"GET /export":                             {Shows: "["},
-			"POST /import":                            importNotes,
-			"GET /admin/users":                        {Shows: "All users"},
-			"POST /admin/users/{id}/role":             form(url.Values{"role": {"admin"}}),
-			"POST /admin/users/{id}/disable":          form(url.Values{"disabled": {"yes"}}),
-			"GET /api/":                               {Params: attack.Params{attack.Tail: "notes"}, Shows: "anything"},
+			"GET /notes":                     {Shows: "Your notes"},
+			"POST /notes":                    addNote,
+			"POST /notes/{id}":               form(url.Values{"title": {attack.Marker}, "text": {"text"}}),
+			"POST /notes/{id}/share":         {Shows: "The note is shared"},
+			"POST /notes/{id}/unshare":       {Shows: "/notes/"},
+			"GET /shared/{id}":               {Query: withCode},
+			"GET /export":                    {Shows: "["},
+			"POST /import":                   importNotes,
+			"GET /admin/users":               {Shows: "All users"},
+			"POST /admin/users/{id}/role":    form(url.Values{"role": {"admin"}}),
+			"POST /admin/users/{id}/disable": form(url.Values{"disabled": {"yes"}}),
+			"GET /api/":                      {Params: attack.Params{attack.Tail: "notes"}, Shows: "anything"},
 		},
 		Objects: map[string]attack.Object{
 			"note":     {New: a.newNote, Missing: attack.Params{"id": "999999"}, Read: "GET /notes/{id}"},

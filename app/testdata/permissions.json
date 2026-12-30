@@ -7,7 +7,8 @@
     {"what": "host on GET /healthz", "reason": "a health check asks by IP address"},
     {"what": "link on GET /password/{id}", "reason": "the query findLink checks the code"},
     {"what": "link on GET /shared/{id}", "reason": "the query findShared checks the code"},
-    {"what": "link on POST /password/{id}", "reason": "the query findLink checks the code"}
+    {"what": "link on POST /password/{id}", "reason": "the query findLink checks the code"},
+    {"what": "owner on GET /account/tokens", "reason": "a list has no ID; the query tokensOf has the owner"}
   ],
   "routes": [
     {"route": "GET /account", "rule": ["role admin", "role user"], "access": [
@@ -34,13 +35,18 @@
       {"actor": "ben", "role": "user", "result": "allowed"},
       {"actor": "root", "role": "admin", "result": "allowed"}
     ]},
-    {"route": "GET /account/tokens", "rule": ["role admin", "role user"], "access": [
-      {"actor": "anna", "role": "user", "result": "allowed"},
-      {"actor": "anna reads", "role": "read token", "result": "refused"},
-      {"actor": "anna writes", "role": "write token", "result": "refused"},
-      {"actor": "anonymous", "result": "refused"},
-      {"actor": "ben", "role": "user", "result": "allowed"},
-      {"actor": "root", "role": "admin", "result": "allowed"}
+    {"route": "GET /account/tokens", "rule": ["owner of token with role admin or user"], "access": [
+      {"actor": "anna", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "anna", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "object": "of another user", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "own", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "of another user", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "own", "result": "refused"},
+      {"actor": "anonymous", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "root", "role": "admin", "object": "of another user", "result": "refused"},
+      {"actor": "root", "role": "admin", "object": "own", "result": "allowed"}
     ]},
     {"route": "POST /account/tokens", "rule": ["role admin", "role user"], "access": [
       {"actor": "anna", "role": "user", "result": "allowed"},
@@ -199,6 +205,19 @@
       {"actor": "anonymous", "result": "refused"},
       {"actor": "ben", "role": "user", "result": "allowed"},
       {"actor": "root", "role": "admin", "result": "allowed"}
+    ]},
+    {"route": "DELETE /notes/{id}", "rule": ["owner of note with role admin or user or write token"], "access": [
+      {"actor": "anna", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "anna", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "anna reads", "role": "read token", "object": "of another user", "result": "refused"},
+      {"actor": "anna reads", "role": "read token", "object": "own", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "of another user", "result": "refused"},
+      {"actor": "anna writes", "role": "write token", "object": "own", "result": "allowed"},
+      {"actor": "anonymous", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "of another user", "result": "refused"},
+      {"actor": "ben", "role": "user", "object": "own", "result": "allowed"},
+      {"actor": "root", "role": "admin", "object": "of another user", "result": "refused"},
+      {"actor": "root", "role": "admin", "object": "own", "result": "allowed"}
     ]},
     {"route": "GET /notes/{id}", "rule": ["owner of note with role admin or read token or user or write token"], "access": [
       {"actor": "anna", "role": "user", "object": "of another user", "result": "refused"},

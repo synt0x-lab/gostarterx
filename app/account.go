@@ -29,7 +29,7 @@ func (a *App) editAccount(w http.ResponseWriter, r *http.Request) error {
 	if err := oneRow(a.db.ExecContext(r.Context(), "UPDATE users SET name = ? WHERE id = ?", name, userID(r))); err != nil {
 		return err
 	}
-	return seeOther(w, r, "/account")
+	return seeOther(w, r, "/account?done=name")
 }
 
 // changePassword ends every session and API token of the user, and starts a new session for this browser.
@@ -79,7 +79,7 @@ func (a *App) changePassword(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	http.SetCookie(w, cookie)
-	return seeOther(w, r, "/account")
+	return seeOther(w, r, "/account?done=password")
 }
 
 const tokenLife = 90 * 24 * time.Hour

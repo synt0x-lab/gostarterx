@@ -1,0 +1,15 @@
+The server waits for ever. A few thousand slow connections are then enough to stop it.
+
+Expect: GHX-SLOW-01 GHX-SLOW-02 GHX-SLOW-03 GHX-SLOW-04
+
+diff --git a/app/app.go b/app/app.go
+index fb404c4..95f409e 100644
+--- a/app/app.go
++++ b/app/app.go
+@@ -169,5 +169,5 @@ func (a *App) Server(addr string) (*http.Server, error) {
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	return guard.Server(addr, h), nil
++	return &http.Server{Addr: addr, Handler: h}, nil
+ }

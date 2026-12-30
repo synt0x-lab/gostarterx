@@ -149,11 +149,7 @@ func localPath(next string) string {
 }
 
 func (a *App) showLogin(w http.ResponseWriter, r *http.Request) error {
-	q := r.URL.Query()
-	return a.page(w, r, "login", struct {
-		Next  string
-		Ready bool // a password was just chosen
-	}{localPath(q.Get("next")), q.Has("ready")})
+	return a.page(w, r, "login", localPath(r.URL.Query().Get("next")))
 }
 
 func (a *App) login(w http.ResponseWriter, r *http.Request) error {
@@ -216,5 +212,5 @@ func (a *App) logout(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	http.SetCookie(w, guard.Cookie(cookieName, "", -1))
-	return seeOther(w, r, "/login")
+	return seeOther(w, r, "/login?done=logout")
 }
