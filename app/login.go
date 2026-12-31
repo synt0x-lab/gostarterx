@@ -8,7 +8,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -137,19 +136,8 @@ func endLogins(ctx context.Context, tx *sql.Tx, userID string) error {
 	return nil
 }
 
-// localPath returns next if it is a page of this application. Otherwise a link to the login could lead
-// to the website of somebody else.
-func localPath(next string) string {
-	u, err := url.Parse(next)
-	if err != nil || u.Scheme != "" || u.Host != "" || !strings.HasPrefix(next, "/") ||
-		strings.HasPrefix(next, "//") || strings.Contains(next, `\`) {
-		return "/notes"
-	}
-	return next
-}
-
 func (a *App) showLogin(w http.ResponseWriter, r *http.Request) error {
-	return a.page(w, r, "login", localPath(r.URL.Query().Get("next")))
+	return a.page(w, r, "login", guard.LocalPath(r.URL.Query().Get("next"), "/notes"))
 }
 
 func (a *App) login(w http.ResponseWriter, r *http.Request) error {
@@ -186,7 +174,8 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	http.SetCookie(w, cookie)
-	return seeOther(w, r, localPath(r.PostForm.Get("next")))
+	// Only to a page of this application: otherwise a link to our login could end on the website of somebody else.
+	return seeOther(w, r, guard.LocalPath(r.PostForm.Get("next"), "/notes"))
 }
 
 // removeOld removes what is over, of everybody. It looks before it deletes, because a DELETE locks rows that

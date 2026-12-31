@@ -4,7 +4,7 @@ GoStarterX is a small, complete web application in Go that you copy to begin you
 share them with a secret link, and let programs in with API tokens.
 
 Its tests attack it. [GoHardenX](https://github.com/synt0x-lab/gohardenx) signs in as each test user, tries on every
-route what they may not do, and looks whether it worked. Each of the 41 attacks of GoHardenX v0.7 has something to try
+route what they may not do, and looks whether it worked. Each of the 41 attacks of GoHardenX v0.8 has something to try
 here. So your own project starts with this:
 
 - **Without a rule, the program does not start.** Every route says who may use it, in one list. If a new one does not, you

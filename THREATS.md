@@ -43,7 +43,7 @@ The last column names a test that turns red without the defence. `GHX-…` is an
 | Text of a user becomes HTML or a script | `html/template`, and a Content-Security-Policy without scripts | `TestPagesEscapeText`, `TestPagesFitThePolicy`, `GHX-HEADER-03` |
 | The page is shown inside another one, or its type is guessed | headers of `guard` | `GHX-HEADER-01`, `02`, `04` |
 | The next user of the computer finds pages in the cache | `Cache-Control: no-store` | `GHX-CACHE-01`, `02` |
-| A link to the login leads to another website | only paths of this application | `GHX-REDIRECT-01`, `TestLocalPath` |
+| A link to the login leads to another website | `guard.LocalPath` lets only paths of this application through | `GHX-REDIRECT-01`, `TestLocalPath` |
 | Another host name in a request, or in links that we send | `guard` refuses it; links use `PUBLIC_URL` | `GHX-HOST-01`, `TestLinksBeginWithPublicURL` |
 | A header names another method | nothing reads such a header | `GHX-METHOD-01` |
 | Very large or very slow requests | limits for size and time | `GHX-BODY-01`, `GHX-SLOW-01` to `04`, `TestImportStopsEarly` |

@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"html"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -427,13 +428,29 @@ func TestCleanEmail(t *testing.T) {
 	}
 }
 
+// A link to the login can name the page that comes after it. It must not lead to another website, neither from the
+// form that the page shows nor from the answer to the login.
 func TestLocalPath(t *testing.T) {
+	t.Parallel()
+	h := newTestApp(t).server().Handler
+	inForm := regexp.MustCompile(`name="next" value="([^"]*)"`)
 	for next, want := range map[string]string{
-		"/notes/7?a=b": "/notes/7?a=b", "": "/notes", "notes": "/notes", "https://evil.example": "/notes", "//evil.example": "/notes",
-		`/\evil.example`: "/notes", "/\t/evil.example": "/notes", "javascript:alert(1)": "/notes",
+		"/notes/7?a=b": "/notes/7?a=b", "/notes?a=b#top": "/notes?a=b#top", "/notes#top": "/notes#top",
+		"": "/notes", "notes": "/notes", "https://evil.example": "/notes", "//evil.example": "/notes", "javascript:alert(1)": "/notes",
+		`/\evil.example`: "/notes", "/\t/evil.example": "/notes",
+		// http.Redirect makes "/\t/evil.example" of these, and a browser leaves the tab out.
+		"/#/../\t/evil.example": "/notes", "/x#/../../\t/evil.example": "/notes",
 	} {
-		if got := localPath(next); got != want {
-			t.Errorf("localPath(%q) = %q, want %q", next, got, want)
+		page := send(h, "192.0.2.1", "/login?next="+url.QueryEscape(next), nil).Body.String()
+		if got := inForm.FindStringSubmatch(page); got == nil || html.UnescapeString(got[1]) != want {
+			t.Errorf("GET /login with next %q: the form has %q, want %q", next, got, want)
+		}
+		form := credentials(emailOf("anna"), testPassword)
+		form.Set("next", next)
+		w := send(h, "192.0.2.1", "/login", form)
+		wantStatus(t, "POST /login", w, http.StatusSeeOther)
+		if got := w.Header().Get("Location"); got != want {
+			t.Errorf("POST /login with next %q leads to %q, want %q", next, got, want)
 		}
 	}
 }

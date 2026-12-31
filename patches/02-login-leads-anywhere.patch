@@ -3,14 +3,14 @@ The login believes the field next. So a link to our login can end on the website
 Expect: GHX-REDIRECT-01
 
 diff --git a/app/login.go b/app/login.go
-index c463272..0dd8c28 100644
+index 27e58da..e306cd8 100644
 --- a/app/login.go
 +++ b/app/login.go
-@@ -186,7 +186,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) error {
- 		return err
+@@ -175,7 +175,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) error {
  	}
  	http.SetCookie(w, cookie)
--	return seeOther(w, r, localPath(r.PostForm.Get("next")))
+ 	// Only to a page of this application: otherwise a link to our login could end on the website of somebody else.
+-	return seeOther(w, r, guard.LocalPath(r.PostForm.Get("next"), "/notes"))
 +	return seeOther(w, r, r.PostForm.Get("next"))
  }
  
