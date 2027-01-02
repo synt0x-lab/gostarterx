@@ -1,8 +1,8 @@
 # What this application is protected against, and what not
 
-What is worth protecting: the notes of each user, their accounts, and the role of the administrators. Attackers here are a
-visitor, a user with an account of their own, a program with a stolen API token, another website that a user opens, and somebody
-who got a copy of the database.
+What is worth protecting: the notes of each user and of each team, the accounts, and the roles of administrators and managers.
+Attackers here are a visitor, a user with an account of their own, somebody who is or was in a team, a program with a stolen API
+token, another website that a user opens, and somebody who got a copy of the database.
 
 The last column names a test that turns red without the defence. `GHX-…` is an attack of
 [GoHardenX](https://github.com/synt0x-lab/gohardenx#what-it-attacks) in `TestSecurity`, and the others are tests of this repository.
@@ -22,17 +22,33 @@ The last column names a test that turns red without the defence. `GHX-…` is an
 | A stolen API token becomes more than that | tokens have roles of their own, and end after 90 days | `GHX-ACCESS-02`, `03`, `TestTokens` |
 | No administrator is left | nobody can change the own account there | `TestAdministrator`, `TestTwoAdministrators` |
 
+## Teams
+
+| Threat | What stops it | Shown by |
+|---|---|---|
+| A user reads or changes what belongs to a team of others | `guard` asks whether the user is in the team, and the query does too, with one condition for all queries | `GHX-ACCESS-04`, `06`; each alone: `TestEachOwnerCheckAlone` |
+| A member does what only a manager may: invite, give a role, remove somebody, delete the team | the role in the team is in the rule of the route and in the query | `GHX-ACCESS-04`, `TestRolesInTheTeam` |
+| Somebody who left or was removed goes on reading, perhaps with an API token | each request asks the database who is in the team | `TestOutOfTheTeam` |
+| Somebody gets into a team without wanting it | an invitation does nothing until it is accepted, and then gives the role of a member | `TestInvitation`, `GHX-ACCESS-04`, `06` |
+| Somebody else accepts an invitation, or it is withdrawn or older than a week | it belongs to an e-mail address that the user has confirmed, and there is no secret link | `GHX-ACCESS-04`, `TestInvitation`, `TestInvitationThatIsOver` |
+| An invitation tells who has an account | the same answer and the same e-mail in both cases | `TestInvitationTellsNothing` |
+| Somebody sends a text of their own to strangers, in our e-mails | the e-mail has no name of the team or the user; the number of e-mails is limited | `TestInvitationTellsNothing`, `TestInvitationLimits` |
+| No manager is left, also if two leave at the same moment | a lock on the team; the last manager cannot leave or give up the role | `GHX-RACE-01`, `TestRolesInTheTeam` |
+| A note of one user ends up in a notebook of a team, or the other way round | both must have the same owner, and the database allows exactly one owner for each | `TestNotebookOfTheSameOwner`, `TestMigrateWithNotes` |
+| An administrator reads the notes of a team | this role is only about accounts | `GHX-ACCESS-04`, `TestTeamWithoutManager` |
+| A team is deleted by mistake | the manager has to write its name | `TestDeleteTeam` |
+
 ## Logins and links
 
 | Threat | What stops it | Shown by |
 |---|---|---|
 | Guessing passwords | limits for each address, each account and both; at least 15 characters | `TestLoginLimits`, `TestChangePassword` |
 | Finding out who has an account | the same answer at the login, at the registration and for a forgotten password; the rest comes by e-mail | `GHX-LOGIN-02`, `TestWhoGetsWhichMail`, `TestAskForMailWithoutDatabase` |
-| A session goes on after the logout, a new password, a disabled account or a lost role | each request asks the database | `GHX-SESSION-01` to `04` |
+| A session goes on after the logout, a new password, a disabled account, a lost role or its last hour | each request asks the database | `GHX-SESSION-01` to `05`, `TestSessionsThatAreOver` |
 | A request that is on its way outlives its login | a second look inside the transaction | `TestLoginEndsDuringRequest`, `TestLoginWhilePasswordChanges` |
 | A session that somebody else knew before the login | a new ID at each login | `GHX-LOGIN-01` |
 | Theft of the cookie by a script or without HTTPS | `HttpOnly`, `Secure`, `SameSite`, the name `__Host-` | `GHX-COOKIE-01` to `03` |
-| A secret link is guessed, used twice, or used too late | random codes, stored as a hash; links in e-mails work once and for one hour | `GHX-LINK-01`, `02`, `TestPasswordLink`, `TestPasswordLinkWorksOnce` |
+| A secret link is guessed, used twice, or used too late | random codes, stored as a hash; links in e-mails work once and for one hour | `GHX-LINK-01`, `02`, `GHX-RACE-01`, `TestPasswordLink`, `TestPasswordLinkWorksOnce` |
 | A copy of the database opens accounts | Argon2id for passwords; only hashes of sessions, tokens and codes | `TestStoredPassword` |
 
 ## Browsers and requests
@@ -54,7 +70,7 @@ The last column names a test that turns red without the defence. `GHX-…` is an
 |---|---|---|
 | SQL injection | every value is a parameter, and never part of the text of a query | no test; read each new query |
 | A hole in the application changes tables or the audit log | its database account may not | `TestDatabaseRights` |
-| Secrets in logs | the log has the route and not the address | `TestLogHasNoCode`, `TestAuditLog` |
+| Secrets in logs | the log has the route and not the address | `GHX-LOG-01`, `TestLogHasNoCode`, `TestAuditLog` |
 | E-mails on the way | STARTTLS is required, except on your own computer | `TestSMTP` |
 
 ## Not covered
@@ -63,7 +79,10 @@ The last column names a test that turns red without the defence. `GHX-…` is an
 - **Very many requests from very many addresses.** Put a proxy or a service in front that stops them.
 - **Several servers.** Limits for attempts are in the memory of one program, and begin anew with it.
 - **The administrators of the server and of MySQL.** Notes are stored as plain text.
-- **Whoever has a link to a shared note** can read it, until the owner takes it back. A new password does not end it.
+- **Whoever has a link to a shared note** can read it, until the owner takes it back. A new password does not end it. For a
+  note of a team, every member can take the link back. It goes on working if the member who made it leaves the team.
+- **A team whose only manager is disabled.** The members keep their access and can leave, but nobody can invite or remove
+  somebody until an administrator enables the account again.
 - **E-mails that are lost.** They wait in memory. If the program crashes, the user has to ask again.
 - **Backups, and the deletion of an account.** There is no page for either.
 - **The proxy in front, the operating system and Docker.**
