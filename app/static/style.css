@@ -1,6 +1,6 @@
 /* The Content-Security-Policy allows no styles inside a page, so all of them are here. */
 :root { color-scheme: light dark; }
-body { font: 1rem/1.5 system-ui, sans-serif; max-width: 45rem; margin: 0 auto; padding: 1rem; }
+body { font: 1rem/1.5 system-ui, sans-serif; max-width: 45rem; margin: 0 auto; padding: 1rem; overflow-wrap: break-word; }
 nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; border-bottom: 1px solid; padding-bottom: 0.5rem; }
 label { display: block; margin: 0.75rem 0; }
 input, select, textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; padding: 0.4rem; }
@@ -8,3 +8,9 @@ button { font: inherit; padding: 0.4rem 1rem; }
 pre { white-space: pre-wrap; }
 code { overflow-wrap: anywhere; }
 th, td { text-align: left; padding-right: 1rem; }
+/* On a narrow screen, the cells of a table stand below each other. */
+@media (max-width: 40rem) {
+  tr, td { display: block; overflow-wrap: anywhere; }
+  tr { margin-bottom: 1rem; }
+  th { display: none; }
+}
