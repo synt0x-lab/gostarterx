@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"errors"
-	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
@@ -181,7 +180,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) error {
 // removeOld removes what is over, of everybody. It looks before it deletes, because a DELETE locks rows that
 // other requests need, also if it finds nothing. If it fails, the next login does it.
 func (a *App) removeOld(ctx context.Context) {
-	for _, table := range []string{"sessions", "tokens", "mail_links"} {
+	for _, table := range []string{"sessions", "tokens", "mail_links", "invitations"} {
 		const old = " WHERE expires_at <= UTC_TIMESTAMP(6)"
 		var some bool
 		err := a.db.QueryRowContext(ctx, "SELECT COUNT(*) > 0 FROM "+table+old).Scan(&some)
@@ -189,7 +188,7 @@ func (a *App) removeOld(ctx context.Context) {
 			_, err = a.db.ExecContext(ctx, "DELETE FROM "+table+old)
 		}
 		if err != nil {
-			slog.Warn("old rows were not removed", "table", table, "error", err)
+			a.Log.Warn("old rows were not removed", "table", table, "error", err)
 		}
 	}
 }

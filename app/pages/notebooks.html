@@ -1,7 +1,7 @@
 {{define "notebooks"}}{{template "top" .}}
 <h1>Your notebooks</h1>
 <ul>
-  {{range .Data}}<li><a href="/notebooks/{{.ID}}">{{.Name}}</a></li>
+  {{range .Data}}<li><a href="/notebooks/{{.ID}}">{{.Name}}</a>{{with .Team}}, team {{.}}{{end}}</li>
   {{else}}<li>None yet.</li>{{end}}
 </ul>
 <h2>A new notebook</h2>
@@ -13,6 +13,7 @@
 
 {{define "notebook"}}{{template "top" .}}
 <h1>{{.Data.Name}}</h1>
+{{with .Data.Team}}<p>It belongs to the team {{.}}.</p>{{end}}
 <ul>
   {{range .Data.Notes}}<li><a href="/notes/{{.ID}}">{{.Title}}</a></li>
   {{else}}<li>No notes yet. You can put a note here on its own page.</li>{{end}}

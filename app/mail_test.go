@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -223,12 +222,8 @@ func TestSMTP(t *testing.T) {
 	}
 }
 
-// Not parallel, because it changes the log of the whole program.
 func TestLogHasNoCode(t *testing.T) {
-	var log bytes.Buffer
-	before := slog.Default()
-	defer slog.SetDefault(before)
-	slog.SetDefault(slog.New(slog.NewTextHandler(&log, nil)))
+	t.Parallel()
 	a := newTestApp(t)
 	var text string
 	a.Send = func(_, _, body string) error { text = body; return errors.New("the mail server is away") }
@@ -238,11 +233,13 @@ func TestLogHasNoCode(t *testing.T) {
 	_, code, _ := strings.Cut(strings.Fields(text[strings.Index(text, "https://"):])[0], "code=")
 	_ = a.db.Close() // now every request fails
 	wantStatus(t, "without a database", send(h, "192.0.2.1", "/password/1?code="+code, nil), http.StatusInternalServerError)
-	if !strings.Contains(log.String(), "the mail server is away") || !strings.Contains(log.String(), "a request failed") {
-		t.Errorf("the log does not have both errors: %s", &log)
+	written, _ := a.lines.read()
+	log := string(written)
+	if !strings.Contains(log, "the mail server is away") || !strings.Contains(log, "a request failed") {
+		t.Errorf("the log does not have both errors: %s", log)
 	}
-	if code == "" || strings.Contains(log.String(), code) {
-		t.Errorf("the log has the code %q: %s", code, &log)
+	if code == "" || strings.Contains(log, code) {
+		t.Errorf("the log has the code %q: %s", code, log)
 	}
 }
 

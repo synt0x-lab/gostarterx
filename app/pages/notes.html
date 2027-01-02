@@ -1,7 +1,7 @@
 {{define "notes"}}{{template "top" .}}
 <h1>Your notes</h1>
 <ul>
-  {{range .Data}}<li><a href="/notes/{{.ID}}">{{.Title}}</a>{{with .Notebook}} in {{.}}{{end}}{{if .Shared}}, shared{{end}}</li>
+  {{range .Data}}<li><a href="/notes/{{.ID}}">{{.Title}}</a>{{with .Team}}, team {{.}}{{end}}{{with .Notebook}}, in {{.}}{{end}}{{if .Shared}}, shared{{end}}</li>
   {{else}}<li>None yet.</li>{{end}}
 </ul>
 <h2>A new note</h2>
@@ -11,7 +11,7 @@
   <button>Create</button>
 </form>
 <h2>Export and import</h2>
-<p><a href="/export">Save all notes in a file</a></p>
+<p><a href="/export">Save all notes in a file</a>, without those of your teams</p>
 <form method="post" action="/import" enctype="multipart/form-data">
   <label>A file from the export, 5 MB at most <input name="file" type="file" required></label>
   <button>Import</button>
@@ -20,6 +20,7 @@
 
 {{define "note"}}{{template "top" .}}
 <h1>{{.Data.Title}}</h1>
+{{with .Data.Team}}<p>It belongs to the team {{.}}, and every member can change it.</p>{{end}}
 {{with .Data.Notebook}}<p>In the notebook {{.}}</p>{{end}}
 <form method="post" action="/notes/{{.Data.ID}}">
   <label>Title <input name="title" value="{{.Data.Title}}" maxlength="200" required></label>

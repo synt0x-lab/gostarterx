@@ -7,7 +7,6 @@ import (
 	"embed"
 	"errors"
 	"html/template"
-	"log/slog"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -69,7 +68,7 @@ func (a *App) handle(h handler) http.Handler {
 			a.refuse(w, r, http.StatusNotFound)
 		default:
 			// The pattern and not the address, which can have the code of a link.
-			slog.Error("a request failed", "route", r.Pattern, "error", err)
+			a.Log.Error("a request failed", "route", r.Pattern, "error", err)
 			a.refuse(w, r, http.StatusInternalServerError)
 		}
 	})
@@ -101,12 +100,21 @@ var done = map[string]string{
 	"notebook": "The notebook is there.",
 	"import":   "All notes of the file are imported.",
 	"logout":   "You are signed out.",
+
+	"left":      "You are no longer in the team.",
+	"role":      "The role is saved.",
+	"removed":   "The member is removed.",
+	"deleted":   "The team is deleted, with all its notes.",
+	"invited":   "The invitation is there, and an e-mail is on its way.",
+	"joined":    "You are in the team now.",
+	"declined":  "You declined the invitation.",
+	"withdrawn": "The invitation is withdrawn.",
 }
 
 func (a *App) writeProblem(w http.ResponseWriter, r *http.Request, p problem) {
 	me, _ := a.me(r) // if the database fails, the page has the menu of a visitor
 	if err := render(w, p.status, "problem", view{Me: me, Data: p.text}); err != nil {
-		slog.Error("the page for a problem failed", "error", err)
+		a.Log.Error("the page for a problem failed", "error", err)
 	}
 }
 
@@ -143,15 +151,20 @@ func field(r *http.Request, name string) string {
 
 func userID(r *http.Request) string { return guard.UserOf(r).ID }
 
-// owns returns the function with which guard asks whether an object belongs to the user.
+// owns returns the function with which guard asks whether an object belongs to the user. query wants the number of the
+// object, and then that of the user once or several times.
 func (a *App) owns(query string) func(context.Context, guard.User, map[string]string) (bool, error) {
 	return func(ctx context.Context, u guard.User, params map[string]string) (bool, error) {
 		id, err := strconv.ParseUint(params["id"], 10, 64)
 		if err != nil {
 			return false, nil // not a number, so there is no such object
 		}
+		args := []any{id}
+		for range strings.Count(query, "?") - 1 {
+			args = append(args, u.ID)
+		}
 		var n int
-		err = a.db.QueryRowContext(ctx, query, id, u.ID).Scan(&n)
+		err = a.db.QueryRowContext(ctx, query, args...).Scan(&n)
 		return n == 1, err
 	}
 }

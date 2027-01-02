@@ -12,6 +12,7 @@
   {{if .Me.ID}}
     <a href="/notes">Notes</a>
     <a href="/notebooks">Notebooks</a>
+    <a href="/teams">Teams</a>
     {{if eq .Me.Role "admin"}}<a href="/admin/users">Users</a>{{end}}
     <a href="/account">{{.Me.Email}}</a>
     <form method="post" action="/logout"><button>Sign out</button></form>

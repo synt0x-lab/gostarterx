@@ -51,14 +51,19 @@ func (a *testApp) count(query string, args ...any) (n int) {
 	return n
 }
 
+// schema is the name of the database, for what only the owner of the tables may do.
+func (a *testApp) schema() (name string) {
+	a.t.Helper()
+	if err := a.db.QueryRow("SELECT DATABASE()").Scan(&name); err != nil {
+		a.t.Fatal(err)
+	}
+	return name
+}
+
 // log counts the entries of the audit log. Only the owner of the tables can read it.
 func (a *testApp) log(action, about string) (n int) {
 	a.t.Helper()
-	var name string
-	err := a.db.QueryRow("SELECT DATABASE()").Scan(&name)
-	if err == nil {
-		err = server.root.QueryRow("SELECT COUNT(*) FROM "+name+".audit_log WHERE action = ? AND about = ?", action, about).Scan(&n)
-	}
+	err := server.root.QueryRow("SELECT COUNT(*) FROM "+a.schema()+".audit_log WHERE action = ? AND about = ?", action, about).Scan(&n)
 	if err != nil {
 		a.t.Fatal(err)
 	}
@@ -74,6 +79,17 @@ func TestRouteWithoutRule(t *testing.T) {
 	a.endpoints = append(a.endpoints, endpoint{"GET /new", access.Rule{}, a.nothing})
 	if _, err := a.Server(""); err == nil || !strings.Contains(err.Error(), "GET /new") {
 		t.Errorf("the application starts with a route that has no rule: %v", err)
+	}
+}
+
+// Without Config.Log, the application writes to the log of the program.
+func TestWithoutLog(t *testing.T) {
+	a := New(nil, Config{PublicURL: &url.URL{Scheme: "https", Host: testHost}})
+	if a.Log != slog.Default() {
+		t.Error("the application does not use the log of the program")
+	}
+	if _, err := a.Server(""); err != nil {
+		t.Error(err)
 	}
 }
 
@@ -132,13 +148,9 @@ func TestLoginLimitBehindProxy(t *testing.T) {
 	wantStatus(t, "the first user with a forged header", send(proxy, "192.0.2.1", "/login", wrong), http.StatusTooManyRequests)
 }
 
-// Not parallel, because it changes the log of the whole program.
 func TestProxyHint(t *testing.T) {
 	var log bytes.Buffer
-	before := slog.Default()
-	defer slog.SetDefault(before)
-	slog.SetDefault(slog.New(slog.NewTextHandler(&log, nil)))
-	a := &App{}
+	a := &App{Config: Config{Log: slog.New(slog.NewTextHandler(&log, nil))}}
 	r := httptest.NewRequest("GET", "/", nil)
 	a.clientIP(r)
 	if log.Len() != 0 {
@@ -174,7 +186,7 @@ func TestClientIP(t *testing.T) {
 		{"IPv4 written as IPv6", "[::ffff:10.0.0.5]:1", proxies, []string{"::ffff:192.0.2.1"}, "192.0.2.1"},
 		{"IPv6", "[fd00::1]:1", proxies, []string{"2001:db8::7"}, "2001:db8::7"},
 	} {
-		a := &App{Config: Config{Proxies: c.proxies}}
+		a := &App{Config: Config{Proxies: c.proxies, Log: slog.New(slog.DiscardHandler)}}
 		r := httptest.NewRequest("GET", "/", nil)
 		r.RemoteAddr = c.from
 		r.Header["X-Forwarded-For"] = c.forwarded
@@ -486,11 +498,66 @@ func TestMigrate(t *testing.T) {
 	if err := Migrate(t.Context(), address); err != nil {
 		t.Errorf("the second time: %v", err)
 	}
-	if _, err := server.root.Exec("UPDATE " + name + ".migrations SET name = 'migrations/000_other.sql'"); err != nil {
+	if _, err := server.root.Exec("UPDATE " + name + ".migrations SET name = 'migrations/000_other.sql' WHERE name = 'migrations/001_first.sql'"); err != nil {
 		t.Fatal(err)
 	}
 	if err := Migrate(t.Context(), address); err == nil || !strings.Contains(err.Error(), "'users' already exists") {
 		t.Errorf("a file that did not run yet was left out: %v", err)
+	}
+}
+
+// A database from before the teams keeps everything, and each note belongs to the same user as before.
+func TestMigrateWithNotes(t *testing.T) {
+	t.Parallel()
+	name := emptyDB(t)
+	address := name + ":test@tcp(" + server.address + ")/" + name
+	db, err := open(t.Context(), address, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	first, err := migrations.ReadFile("migrations/001_first.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		"CREATE TABLE migrations (name VARCHAR(200) PRIMARY KEY)", "INSERT INTO migrations VALUES ('migrations/001_first.sql')", string(first),
+		"INSERT INTO users (id, email, name, password, created_at) VALUES (1, 'anna@example.test', 'anna', '', NOW()), (2, 'ben@example.test', 'ben', '', NOW())",
+		"INSERT INTO notebooks (id, owner_id, name) VALUES (1, 1, 'Travel'), (2, 2, 'Travel')",
+		"INSERT INTO notes (id, owner_id, notebook_id, title, text, share_hash) VALUES (1, 1, 1, 'Tickets', 'árvíz', NULL), (2, 2, NULL, 'Hotel', '', REPEAT('x', 32))",
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := Migrate(t.Context(), address); err != nil {
+		t.Fatal(err)
+	}
+	var notes, books string
+	err = db.QueryRow(`SELECT (SELECT GROUP_CONCAT(CONCAT_WS('|', id, owner_id, IFNULL(team_id, '-'), IFNULL(notebook_id, '-'), title, text, IFNULL(share_hash, '-')) ORDER BY id) FROM notes),
+		(SELECT GROUP_CONCAT(CONCAT_WS('|', id, owner_id, IFNULL(team_id, '-'), name) ORDER BY id) FROM notebooks)`).Scan(&notes, &books)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "1|1|-|1|Tickets|árvíz|-,2|2|-|-|Hotel||" + strings.Repeat("x", 32); notes != want {
+		t.Errorf("the notes are %s, want %s", notes, want)
+	}
+	if want := "1|1|-|Travel,2|2|-|Travel"; books != want {
+		t.Errorf("the notebooks are %s, want %s", books, want)
+	}
+
+	// Exactly one owner, also if the application forgets it.
+	if _, err := db.Exec("INSERT INTO teams (id, name) VALUES (1, 'red')"); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		"INSERT INTO notes (title, text) VALUES ('of nobody', '')", "INSERT INTO notes (owner_id, team_id, title, text) VALUES (1, 1, 'of two', '')",
+		"UPDATE notes SET team_id = 1", "UPDATE notes SET owner_id = NULL",
+		"INSERT INTO notebooks (name) VALUES ('of nobody')", "INSERT INTO notebooks (owner_id, team_id, name) VALUES (1, 1, 'of two')",
+	} {
+		if _, err := db.Exec(q); err == nil || !strings.Contains(err.Error(), "_has_one_owner") {
+			t.Errorf("%s: %v", q, err)
+		}
 	}
 }
 

@@ -96,12 +96,12 @@ func (q *queue) add(job func(context.Context) error) bool {
 }
 
 // work does the jobs one after another, until Close.
-func (q *queue) work() {
+func (q *queue) work(log *slog.Logger) {
 	defer close(q.finished)
 	for job := range q.jobs {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		if err := job(ctx); err != nil {
-			slog.Error("an e-mail was not sent", "error", err)
+			log.Error("an e-mail was not sent", "error", err)
 		}
 		cancel()
 	}

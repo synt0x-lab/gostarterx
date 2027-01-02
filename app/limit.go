@@ -1,7 +1,6 @@
 package app
 
 import (
-	"log/slog"
 	"net/http"
 	"net/netip"
 	"slices"
@@ -76,7 +75,7 @@ func (a *App) clientIP(r *http.Request) netip.Addr {
 	header := strings.Join(r.Header.Values("X-Forwarded-For"), ",")
 	if header != "" && len(a.Proxies) == 0 {
 		a.proxyHint.Do(func() {
-			slog.Warn("a request has X-Forwarded-For, and TRUSTED_PROXY is not set: if a proxy is in front, all users share one login limit")
+			a.Log.Warn("a request has X-Forwarded-For, and TRUSTED_PROXY is not set: if a proxy is in front, all users share one login limit")
 		})
 	}
 	hops := strings.Split(header, ",")

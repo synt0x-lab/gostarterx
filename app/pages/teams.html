@@ -1,0 +1,75 @@
+{{define "teams"}}{{template "top" .}}
+<h1>Your teams</h1>
+<ul>
+  {{range .Data.Teams}}<li><a href="/teams/{{.ID}}">{{.Name}}</a></li>
+  {{else}}<li>None yet.</li>{{end}}
+</ul>
+{{with .Data.Invitations}}<h2>Invitations for you</h2>
+<p>If you accept, the members of the team see your name and your e-mail address.</p>
+<ul>
+  {{range .}}<li>{{.Name}}, until {{.Expires}}
+    <form method="post" action="/invitations/{{.ID}}/accept"><button>Accept</button></form>
+    <form method="post" action="/invitations/{{.ID}}/decline"><button>Decline</button></form></li>{{end}}
+</ul>{{end}}
+<h2>A new team</h2>
+<form method="post" action="/teams">
+  <label>Name <input name="name" maxlength="100" required></label>
+  <button>Create</button>
+</form>
+{{template "bottom" .}}{{end}}
+
+{{define "team"}}{{template "top" .}}
+<h1>{{.Data.Name}}</h1>
+<p>Every member reads, changes and deletes all notes of the team.</p>
+<h2>Notes</h2>
+<ul>
+  {{range .Data.Notes}}<li><a href="/notes/{{.ID}}">{{.Title}}</a>{{with .Notebook}}, in {{.}}{{end}}{{if .Shared}}, shared{{end}}</li>
+  {{else}}<li>None yet.</li>{{end}}
+</ul>
+<form method="post" action="/teams/{{.Data.ID}}/notes">
+  <label>Title <input name="title" maxlength="200" required></label>
+  <label>Text <textarea name="text" rows="6"></textarea></label>
+  <button>Create a note</button>
+</form>
+<h2>Notebooks</h2>
+<ul>
+  {{range .Data.Notebooks}}<li><a href="/notebooks/{{.ID}}">{{.Name}}</a></li>
+  {{else}}<li>None yet.</li>{{end}}
+</ul>
+<form method="post" action="/teams/{{.Data.ID}}/notebooks">
+  <label>Name <input name="name" maxlength="100" required></label>
+  <button>Create a notebook</button>
+</form>
+<h2>Members</h2>
+<table>
+  <tr><th>Name</th><th>E-mail address</th><th>Role</th><th></th></tr>
+  {{range .Data.Members}}<tr><td>{{.Name}}</td><td>{{.Email}}</td><td>{{if .Manager}}manager{{else}}member{{end}}</td><td>
+    {{if $.Data.Manager}}
+    <form method="post" action="/members/{{.ID}}/role">
+      {{if .Manager}}<button name="role" value="member">Make a member</button>{{else}}<button name="role" value="manager">Make a manager</button>{{end}}
+    </form>
+    {{if ne .UserID $.Me.ID}}<form method="post" action="/members/{{.ID}}/remove"><button>Remove</button></form>{{end}}
+    {{end}}
+  </td></tr>
+  {{end}}
+</table>
+<form method="post" action="/teams/{{.Data.ID}}/leave"><button>Leave the team</button></form>
+{{if .Data.Manager}}
+<h2>Invitations</h2>
+<ul>
+  {{range .Data.Invitations}}<li>{{.Name}}, until {{.Expires}}
+    <form method="post" action="/invitations/{{.ID}}/withdraw"><button>Withdraw</button></form></li>
+  {{else}}<li>None at the moment.</li>{{end}}
+</ul>
+<form method="post" action="/teams/{{.Data.ID}}/invitations">
+  <label>E-mail address <input name="email" type="email" required></label>
+  <button>Invite</button>
+</form>
+<h2>Delete the team</h2>
+<p>This also deletes all its notes and notebooks, for everybody.</p>
+<form method="post" action="/teams/{{.Data.ID}}/delete">
+  <label>Write the name of the team <input name="name" autocomplete="off" required></label>
+  <button>Delete</button>
+</form>
+{{end}}
+{{template "bottom" .}}{{end}}

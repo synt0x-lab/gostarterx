@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/go-sql-driver/mysql v1.11.0
-	github.com/synt0x-lab/gohardenx v0.8.0
+	github.com/synt0x-lab/gohardenx v0.9.1
 	golang.org/x/crypto v0.62.0
 )
 

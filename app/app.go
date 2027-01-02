@@ -6,6 +6,7 @@ package app
 import (
 	"context"
 	"database/sql"
+	"log/slog"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -32,6 +33,7 @@ type Config struct {
 	Proxies   []netip.Prefix // the proxies in front of the application, see clientIP
 	HSTS      time.Duration  // how long browsers must use HTTPS; 0 leaves it out
 	Send      func(to, subject, text string) error
+	Log       *slog.Logger // where the application writes what went wrong; slog.Default() if it is nil
 }
 
 // App is the application.
@@ -101,6 +103,21 @@ func (a *App) routes() []endpoint {
 		{"POST /notes/{id}/unshare", owner("note", person), a.unshareNote},
 		{"GET /shared/{id}", access.Link("shared", "code"), a.showShared},
 
+		{"GET /teams", access.Roles(person...), a.listTeams},
+		{"POST /teams", access.Roles(person...), a.addTeam},
+		{"GET /teams/{id}", owner("team", person), a.showTeam},
+		{"POST /teams/{id}/notes", owner("team", person), a.addTeamNote},
+		{"POST /teams/{id}/notebooks", owner("team", person), a.addTeamNotebook},
+		{"POST /teams/{id}/leave", owner("team", person), a.leave},
+		// "managed" means that the user is a manager of this team, and not only a member.
+		{"POST /teams/{id}/invitations", owner("managed team", person), a.invite},
+		{"POST /teams/{id}/delete", owner("managed team", person), a.deleteTeam},
+		{"POST /members/{id}/role", owner("managed member", person), a.setMemberRole},
+		{"POST /members/{id}/remove", owner("managed member", person), a.dropMember},
+		{"POST /invitations/{id}/accept", owner("invitation", person), a.acceptInvitation},
+		{"POST /invitations/{id}/decline", owner("invitation", person), a.declineInvitation},
+		{"POST /invitations/{id}/withdraw", owner("sent invitation", person), a.withdrawInvitation},
+
 		{"GET /export", access.Roles(reader...), a.export},
 		{"POST /import", access.Roles(writer...), a.importNotes},
 
@@ -115,13 +132,16 @@ func (a *App) routes() []endpoint {
 
 // New returns the application. db is the account that may not change tables. Call Close at the end.
 func New(db *sql.DB, c Config) *App {
+	if c.Log == nil {
+		c.Log = slog.Default()
+	}
 	a := &App{Config: c, db: db, rules: access.Rules{}, limits: usualLimits, hash: usualCost,
 		queue: queue{jobs: make(chan func(context.Context) error, 100), finished: make(chan struct{})}}
 	a.endpoints = a.routes()
 	for _, e := range a.endpoints {
 		a.rules[e.ruleName()] = e.rule
 	}
-	go a.queue.work()
+	go a.queue.work(a.Log)
 	return a
 }
 
@@ -161,13 +181,21 @@ func (a *App) Server(addr string) (*http.Server, error) {
 		Limited: []string{"read token", "write token"},
 		User:    a.whoSent,
 		Owns: guard.Owns{
-			"note":     a.owns("SELECT COUNT(*) FROM notes WHERE id = ? AND owner_id = ?"),
-			"notebook": a.owns("SELECT COUNT(*) FROM notebooks WHERE id = ? AND owner_id = ?"),
+			"note":     a.owns("SELECT COUNT(*) FROM notes o WHERE o.id = ? AND " + mine),
+			"notebook": a.owns("SELECT COUNT(*) FROM notebooks o WHERE o.id = ? AND " + mine),
 			"token":    a.owns("SELECT COUNT(*) FROM tokens WHERE id = ? AND owner_id = ?"),
+
+			"team":            a.owns("SELECT COUNT(*) FROM members m WHERE m.team_id = ? AND m.user_id = ?"),
+			"managed team":    a.owns("SELECT COUNT(*) FROM members m WHERE m.team_id = ? AND " + asManager),
+			"managed member":  a.owns("SELECT COUNT(*) FROM members o" + managed),
+			"invitation":      a.owns("SELECT COUNT(*) " + invited),
+			"sent invitation": a.owns("SELECT COUNT(*) FROM invitations o" + managed),
 		},
 	})
 	if err != nil {
 		return nil, err
 	}
-	return guard.Server(addr, h), nil
+	s := guard.Server(addr, h)
+	s.ErrorLog = slog.NewLogLogger(a.Log.Handler(), slog.LevelError)
+	return s, nil
 }

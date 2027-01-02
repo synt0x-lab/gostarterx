@@ -5,10 +5,12 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"errors"
+	"flag"
 	"fmt"
 	"os"
 	"os/exec"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -27,6 +29,13 @@ var server struct {
 }
 
 func TestMain(m *testing.M) {
+	flag.Parse()
+	// The attacks wait more than they compute. So with few cores, more tests than usual run at the same time.
+	given := false
+	flag.Visit(func(f *flag.Flag) { given = given || f.Name == "test.parallel" })
+	if !given && runtime.GOMAXPROCS(0) < 8 {
+		_ = flag.Set("test.parallel", "8")
+	}
 	code := m.Run()
 	if server.container != "" {
 		_ = exec.Command("docker", "kill", server.container).Run()
@@ -67,23 +76,34 @@ func startMySQL() (err error) {
 	return fmt.Errorf("MySQL does not answer: %w", err)
 }
 
-// newDB returns a new database with all tables, as the application sees it: with the rights of "app".
-func newDB(t testing.TB) *sql.DB {
+// emptyDB makes a database, and an account with the same name for migrations, which has the password "test".
+func emptyDB(t testing.TB) (name string) {
 	t.Helper()
 	server.once.Do(func() { server.err = startMySQL() })
 	if server.err != nil {
 		t.Fatal(server.err)
 	}
-	name := "test_" + strings.ToLower(rand.Text()[:12])
+	name = "test_" + strings.ToLower(rand.Text()[:12])
+	t.Cleanup(func() {
+		_, _ = server.root.Exec("DROP DATABASE " + name)
+		_, _ = server.root.Exec("DROP USER " + name)
+	})
 	for _, q := range []string{
 		"CREATE DATABASE " + name,
 		"CREATE USER " + name + " IDENTIFIED BY 'test'",
-		"GRANT ALL ON " + name + ".* TO " + name + " WITH GRANT OPTION", // the account for migrations
+		"GRANT ALL ON " + name + ".* TO " + name + " WITH GRANT OPTION",
 	} {
 		if _, err := server.root.Exec(q); err != nil {
 			t.Fatal(err)
 		}
 	}
+	return name
+}
+
+// newDB returns a new database with all tables, as the application sees it: with the rights of "app".
+func newDB(t testing.TB) *sql.DB {
+	t.Helper()
+	name := emptyDB(t)
 	if err := Migrate(t.Context(), name+":test@tcp("+server.address+")/"+name); err != nil {
 		t.Fatal(err)
 	}
@@ -91,10 +111,6 @@ func newDB(t testing.TB) *sql.DB {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() {
-		_ = db.Close()
-		_, _ = server.root.Exec("DROP DATABASE " + name)
-		_, _ = server.root.Exec("DROP USER " + name)
-	})
+	t.Cleanup(func() { _ = db.Close() })
 	return db
 }

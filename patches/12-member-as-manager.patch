@@ -1,0 +1,17 @@
+The application no longer asks whether a member is a manager. So every member can invite, remove others and delete the team.
+
+Expect: GHX-ACCESS-04
+
+diff --git a/app/teams.go b/app/teams.go
+index c53dfee..6a52b30 100644
+--- a/app/teams.go
++++ b/app/teams.go
+@@ -16,7 +16,7 @@ const invitationLife = 7 * 24 * time.Hour
+ // Every query names the user, although guard has asked already. In all of them, o is the object, and m says that the
+ // user is in its team.
+ const (
+-	asManager = "m.user_id = ? AND m.role = 'manager'"
++	asManager = "m.user_id = ?"
+ 	inTeamOf  = " JOIN members m ON m.team_id = o.team_id "
+ 	managed   = inTeamOf + "WHERE o.id = ? AND " + asManager
+ 	// invited is an invitation for the address of the user that is not over.

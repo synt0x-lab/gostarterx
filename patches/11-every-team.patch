@@ -1,0 +1,17 @@
+The condition for teams no longer asks for the user. So whoever is signed in reads and changes the notes of all teams.
+
+Expect: GHX-ACCESS-04 GHX-ACCESS-06
+
+diff --git a/app/notes.go b/app/notes.go
+index 8bb6af4..01951ae 100644
+--- a/app/notes.go
++++ b/app/notes.go
+@@ -28,7 +28,7 @@ func (b *notebook) columns() []any { return []any{&b.ID, &b.Name, &b.Team} }
+ // puts them together with UNION ALL. Nothing is there twice, because a note has exactly one owner.
+ const (
+ 	ofUser  = "o.owner_id = ?"
+-	ofTeams = "o.team_id IN (SELECT m.team_id FROM members m WHERE m.user_id = ?)"
++	ofTeams = "o.team_id IN (SELECT m.team_id FROM members m WHERE ? IS NOT NULL)"
+ 	mine    = "(" + ofUser + " OR " + ofTeams + ")"
+ )
+ 

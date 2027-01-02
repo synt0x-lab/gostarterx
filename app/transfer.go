@@ -25,7 +25,7 @@ type noteInFile struct {
 }
 
 func (a *App) export(w http.ResponseWriter, r *http.Request) error {
-	list, err := rows(r.Context(), a.db, (*note).columns, notesOf, userID(r))
+	list, err := rows(r.Context(), a.db, (*note).columns, ownNotes, userID(r))
 	if err != nil {
 		return err
 	}

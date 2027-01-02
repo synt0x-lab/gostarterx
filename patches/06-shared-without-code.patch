@@ -3,15 +3,15 @@ The page of a shared note no longer looks at the code, so everybody can guess th
 Expect: GHX-LINK-01
 
 diff --git a/app/notes.go b/app/notes.go
-index 4ed75e4..15d6ba1 100644
+index 8bb6af4..573fb0f 100644
 --- a/app/notes.go
 +++ b/app/notes.go
-@@ -144,7 +144,7 @@ func (a *App) share(r *http.Request, hash []byte, action string) error {
- }
+@@ -167,7 +167,7 @@ func (a *App) share(r *http.Request, hash []byte, action string) error {
  
- const findShared = `SELECT n.title, n.text FROM notes n JOIN users u ON u.id = n.owner_id
--	WHERE n.id = ? AND n.share_hash = ? AND NOT u.disabled`
-+	WHERE n.id = ? AND ? IS NOT NULL AND NOT u.disabled`
+ // A note of a team has no owner who could be disabled.
+ const findShared = `SELECT o.title, o.text FROM notes o LEFT JOIN users u ON u.id = o.owner_id
+-	WHERE o.id = ? AND o.share_hash = ? AND NOT COALESCE(u.disabled, FALSE)`
++	WHERE o.id = ? AND ? IS NOT NULL AND NOT COALESCE(u.disabled, FALSE)`
  
  func (a *App) showShared(w http.ResponseWriter, r *http.Request) error {
  	var n note
